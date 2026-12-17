@@ -2,6 +2,7 @@
   "title": "Developers",
   "pages": [
     "index",
+    "contributing",
     "project-structure",
     "environment",
     "reading-the-graph",
