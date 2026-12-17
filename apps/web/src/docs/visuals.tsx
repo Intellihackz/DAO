@@ -1006,28 +1006,28 @@ const GROWTH: ReadonlyArray<{
     orgs: false,
     planned: false,
     title: "Today: the weekly quest",
-    text: "About $1,000 of the $10,000 Intuition.box spends each month is decided this way.",
+    text: "About $1,000 of the $10,000 intuition.box spends each month is decided this way.",
   },
   {
     lit: 4,
     orgs: false,
     planned: true,
     title: "Next: missions",
-    text: "Intuition.box missions could be proposed, voted and reviewed the same way.",
+    text: "intuition.box missions could be proposed, voted and reviewed the same way.",
   },
   {
     lit: 10,
     orgs: false,
     planned: true,
     title: "Then: anything else",
-    text: "Any other decision of Intuition.box could follow.",
+    text: "Any other decision of intuition.box could follow.",
   },
   {
     lit: 10,
     orgs: true,
     planned: true,
     title: "Beyond: other organisations",
-    text: "If it works well for Intuition.box, it might expand to other organisations too.",
+    text: "If it works well for intuition.box, it might expand to other organisations too.",
   },
 ];
 
@@ -1040,7 +1040,7 @@ export function Expansion() {
       <div className="flex items-end gap-4">
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex justify-between font-mono text-xs text-muted">
-            <span>Intuition.box monthly budget</span>
+            <span>intuition.box monthly budget</span>
             <span>$10,000</span>
           </div>
           <div className="flex gap-1">
