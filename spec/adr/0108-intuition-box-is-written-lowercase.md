@@ -1,6 +1,6 @@
 # 0108 — intuition.box is written lowercase, at the start of a sentence too
 
-**Status:** Accepted (agent, 2026-12-17; the form was chosen for issue #62)
+**Status:** Accepted (Wieedze, 2026-12-17)
 **Date:** 2026-12-17
 **Details:** the app's copy, docs and metadata under `apps/web/`; `spec/CONTEXT.md`
 
