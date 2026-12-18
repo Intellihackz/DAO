@@ -1,6 +1,6 @@
 # 0109 — The theme takes the site's palette
 
-**Status:** Accepted (user, 2026-12-18)
+**Status:** Proposed (agent, 2026-12-18)
 **Date:** 2026-12-18
 **Details:** `packages/ui/src/theme.css`, `apps/web/src/root.tsx`
 
