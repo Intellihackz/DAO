@@ -1026,12 +1026,12 @@ const GROWTH: ReadonlyArray<{
     lit: 10,
     orgs: true,
     planned: true,
-    title: "Beyond: other organisations",
-    text: "If it works well for intuition.box, it might expand to other organisations too.",
+    title: "Beyond: other organizations",
+    text: "If it works well for intuition.box, it might expand to other organizations too.",
   },
 ];
 
-/** From one tenth of the monthly budget to the whole of it, then to other organisations. Only the first stage exists. */
+/** From one tenth of the monthly budget to the whole of it, then to other organizations. Only the first stage exists. */
 export function Expansion() {
   const { at, pick, hold } = useAutoStep(GROWTH.length, 3400);
   const stage = GROWTH[at];
