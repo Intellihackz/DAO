@@ -18,7 +18,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export const meta: Route.MetaFunction = ({ matches }) =>
   pageMeta(
     "Values",
-    "What intuition.box stands for: the values its members propose and back with a stake, on the Intuition graph.",
+    "What Intuition Box stands for: the values its members propose and back with a stake, on the Intuition graph.",
     matches,
   );
 
@@ -37,7 +37,7 @@ export default function Values({ loaderData }: Route.ComponentProps) {
         Values
       </h1>
       <p className="mt-2 max-w-prose text-base leading-relaxed text-muted">
-        What intuition.box stands for, written by the people in it. Propose a
+        What Intuition Box stands for, written by the people in it. Propose a
         value, then stake FOR the ones you want the DAO to hold and AGAINST the
         ones you don’t. The most backed come first.
       </p>
@@ -61,7 +61,7 @@ export default function Values({ loaderData }: Route.ComponentProps) {
             kind="value"
             triplesData={claims.data}
             userAddress={userAddress}
-            stakes="Staking FOR says intuition.box should hold this value, AGAINST says it shouldn’t."
+            stakes="Staking FOR says Intuition Box should hold this value, AGAINST says it shouldn’t."
           />
         ) : (
           <div className="rounded-lg border border-dashed border-edge px-6 py-14 text-center">
@@ -69,7 +69,7 @@ export default function Values({ loaderData }: Route.ComponentProps) {
               No value proposed yet
             </p>
             <p className="mt-1 text-sm text-muted">
-              Be the first to say what intuition.box stands for.
+              Be the first to say what Intuition Box stands for.
             </p>
             <Link
               to={proposeHref}

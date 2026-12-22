@@ -60,7 +60,7 @@ export type QuestIpfsData = {
   url?: string;
 };
 
-/** Shown when a quest atom has no image: the intuition.box mark. */
+/** Shown when a quest atom has no image: the Intuition Box mark. */
 const DEFAULT_IMAGE = "/brand/icon-dark.svg";
 
 const IPFS_GATEWAY =

@@ -1,20 +1,20 @@
-# intuition.box DAO: glossary
+# Intuition Box DAO: glossary
 
-The app where intuition.box members decide: its values, its members, its budget, and a weekly
+The app where Intuition Box members decide: its values, its members, its budget, and a weekly
 quest whose winners they pick, on the Intuition graph. Anyone stakes, and may lend their quest
 vote to someone else; members' votes pick the quest winners.
 
 ## The DAO
 
-**DAO**: intuition.box, the organization the app serves. Its atom is `intuition.box`, the object
-of every membership, value and budget line claim. The app's name is "intuition.box DAO".
+**DAO**: Intuition Box, the organization the app serves. Its atom is `intuition.box`, the object
+of every membership, value and budget line claim. The app's name is "Intuition Box DAO".
 _Avoid_: platform, Quest (as the app's name).
 
 **Area**: a part of the DAO that members decide, with its own page: quests, values, members,
 budget, treasury.
 _Avoid_: module, section, initiative (in the app's words).
 
-**Value**: something intuition.box stands for, as the claim `(value, is value of, intuition.box)`
+**Value**: something Intuition Box stands for, as the claim `(value, is value of, intuition.box)`
 that anyone proposes and stakes FOR or AGAINST.
 _Avoid_: principle, rule.
 

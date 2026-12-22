@@ -31,7 +31,7 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ matches }) =>
   pageMeta(
     "Treasury",
-    "The intuition.box DAO’s funds: two Safe accounts on Ethereum, their signers, holdings and recent transfers.",
+    "The Intuition Box DAO’s funds: two Safe accounts on Ethereum, their signers, holdings and recent transfers.",
     matches,
   );
 

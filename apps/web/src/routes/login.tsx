@@ -29,7 +29,7 @@ export default function Login() {
       <div className="flex flex-col items-center text-center">
         <Logomark size={40} className="mb-6 text-contrast" />
         <h1 className="mb-4 text-3xl font-semibold text-contrast">
-          Sign in to the intuition.box DAO
+          Sign in to the Intuition Box DAO
         </h1>
         <p className="mb-10 text-muted">
           Connect your wallet to propose, back and vote.
