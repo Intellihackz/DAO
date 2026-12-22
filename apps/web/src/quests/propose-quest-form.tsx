@@ -66,10 +66,18 @@ export function ProposeQuestForm({ onPublished }: ProposeQuestFormProps) {
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <p className="text-sm leading-relaxed text-muted">
-        One quest runs every week, with $250 for three winners. Write the brief
-        somewhere public (a GitHub issue, a Discord post, a doc), then add it
-        here. Members vote on the proposals, and the most supported ones are
-        scheduled next.
+        One quest runs every week, with $250 for three winners. Open a pull
+        request with the brief in the{" "}
+        <a
+          href="https://github.com/intuition-box/quests"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-sm text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:outline-hidden"
+        >
+          quests repository
+        </a>
+        , then add its link here. Members vote on the proposals, and the most
+        supported ones are scheduled next.
       </p>
 
       <Field
