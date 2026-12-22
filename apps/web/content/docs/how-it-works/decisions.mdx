@@ -6,8 +6,8 @@ description: A reader's guide to the architecture decision records behind the DA
 <Facts>
   <Fact value="104" label="architecture decision records, one decision each" />
   <Fact
-    value="0001 to 0106"
-    label="their numbers (0029 and 0030 are not used)"
+    value="0001 to 0109"
+    label="their numbers (0029, 0030 and 0108 are not used)"
   />
   <Fact value="3" label="stages the design went through" />
   <Fact value="12" label="themes on this page" />
@@ -215,7 +215,7 @@ A separate account per wallet signs delegations and votes, driven by a browser k
 | 0092 | React Router 8, React 19, Vite 8 and Tailwind CSS 4, served by Node | Every URL in `src/routes.ts`; the image serves with Node 26 and installs with bun                                                                                             | Accepted |
 | 0093 | Pages are rendered on the server                                    | Every page renders on the server; wagmi keeps its state in cookies, so the server renders the wallet the browser holds                                                        | Accepted |
 | 0099 | The docs run on Fumadocs 16, as routes of the app                   | The documentation at `/docs`, wired as Fumadocs' React Router example, rendered on the server, with its own stylesheet                                                        | Accepted |
-| 0106 | The docs' utilities sit in their own layer, above the app's         | On `/docs` the docs' Tailwind utilities go in a `docs` layer above the app's and `<body>` clips its overflow, so the sidebar and the table of contents stay in view           | Proposed |
+| 0109 | The docs' utilities sit in their own layer, above the app's         | On `/docs` the docs' Tailwind utilities go in a `docs` layer above the app's and `<body>` clips its overflow, so the sidebar and the table of contents stay in view           | Proposed |
 
 </Accordion>
 <Accordion title="Delivery and working rules (9)">
@@ -259,4 +259,4 @@ These records are about how the work was sequenced and reviewed, not about the d
   <Card title="Writing docs" href="/docs/developers/writing-docs" />
 </Cards>
 
-Sources: `spec/README.md` (the index and statuses); `spec/adr/0001` to `0106`; `spec/CONTEXT.md`.
+Sources: `spec/README.md` (the index and statuses); `spec/adr/0001` to `0109`; `spec/CONTEXT.md`.
