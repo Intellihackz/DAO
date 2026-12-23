@@ -67,7 +67,7 @@ export function ProposeQuestForm({ onPublished }: ProposeQuestFormProps) {
     <form onSubmit={onSubmit} className="space-y-5">
       <p className="text-sm leading-relaxed text-muted">
         One quest runs every week, with $250 for three winners. Open a pull
-        request with the brief in the{" "}
+        request in the{" "}
         <a
           href="https://github.com/intuition-box/quests"
           target="_blank"
@@ -75,8 +75,9 @@ export function ProposeQuestForm({ onPublished }: ProposeQuestFormProps) {
           className="rounded-sm text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:outline-hidden"
         >
           quests repository
-        </a>
-        , then add its link here. Members vote on the proposals, and the most
+        </a>{" "}
+        that adds one file under <code>quests/</code>. Once it is merged, add
+        the link to that file here. Members vote on the proposals, and the most
         supported ones are scheduled next.
       </p>
 
@@ -114,7 +115,7 @@ export function ProposeQuestForm({ onPublished }: ProposeQuestFormProps) {
         label="Brief"
         hint={
           urlError ||
-          "Link to the full brief: rules, deliverable, how entries are judged."
+          "Link to the file on main: rules, deliverable, how entries are judged."
         }
       >
         <Input
