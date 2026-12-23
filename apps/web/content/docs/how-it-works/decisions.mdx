@@ -4,10 +4,10 @@ description: A reader's guide to the architecture decision records behind the DA
 ---
 
 <Facts>
-  <Fact value="104" label="architecture decision records, one decision each" />
+  <Fact value="106" label="architecture decision records, one decision each" />
   <Fact
     value="0001 to 0109"
-    label="their numbers (0029, 0030 and 0108 are not used)"
+    label="their numbers (0029 and 0030 are not used)"
   />
   <Fact value="3" label="stages the design went through" />
   <Fact value="12" label="themes on this page" />
@@ -206,7 +206,7 @@ A separate account per wallet signs delegations and votes, driven by a browser k
 | 0076 | The snapshot is the last block at or before the end second  | Replaces the first block at or after the end                             | Accepted                                                                  |
 
 </Accordion>
-<Accordion title="The app's stack and the docs (6)">
+<Accordion title="The app's stack and the docs (8)">
 
 | ADR  | Title                                                               | Decision in one line                                                                                                                                                          | Status   |
 | ---- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -215,6 +215,8 @@ A separate account per wallet signs delegations and votes, driven by a browser k
 | 0092 | React Router 8, React 19, Vite 8 and Tailwind CSS 4, served by Node | Every URL in `src/routes.ts`; the image serves with Node 26 and installs with bun                                                                                             | Accepted |
 | 0093 | Pages are rendered on the server                                    | Every page renders on the server; wagmi keeps its state in cookies, so the server renders the wallet the browser holds                                                        | Accepted |
 | 0099 | The docs run on Fumadocs 16, as routes of the app                   | The documentation at `/docs`, wired as Fumadocs' React Router example, rendered on the server, with its own stylesheet                                                        | Accepted |
+| 0101 | The loaders keep their own wallet cookie                            | The loaders keep reading `bp-wallet` while the root loader reads `wagmi.store` for the first render; the two unite once the grace moves into wagmi's cookie writer            | Proposed |
+| 0107 | The visitor chooses the Intuition network                           | One deployment with testnet by default and mainnet within reach; the `intuition-network` cookie holds the visitor's choice                                                    | Accepted |
 | 0109 | The docs' utilities sit in their own layer, above the app's         | On `/docs` the docs' Tailwind utilities go in a `docs` layer above the app's and `<body>` clips its overflow, so the sidebar and the table of contents stay in view           | Proposed |
 
 </Accordion>
