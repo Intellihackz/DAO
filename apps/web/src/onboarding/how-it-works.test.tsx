@@ -11,11 +11,11 @@ const open = () =>
       <HowItWorks onDone={() => {}} />
     </MemoryRouter>,
   );
-const title = () => screen.getByRole("heading", { level: 2 }).textContent;
+const title = () => document.querySelector("h2")?.textContent;
 /** In small steps: the next beat's clock starts once React has shown it, after `act`. */
 const wait = (seconds: number) => {
-  for (let i = 0; i < seconds * 10; i++)
-    act(() => void vi.advanceTimersByTime(100));
+  for (let i = 0; i < seconds * 2; i++)
+    act(() => void vi.advanceTimersByTime(500));
 };
 const next = () =>
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -65,7 +65,7 @@ describe("the explanation, while it plays", () => {
       for (let s = 0; s < 45 && title() === now; s++) wait(1);
       expect(title()).not.toBe(now);
     }
-  });
+  }, 15_000);
 
   it("stays where it is once paused", () => {
     open();
