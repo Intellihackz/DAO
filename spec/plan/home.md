@@ -41,7 +41,7 @@ out.
 | What | From | Kept for |
 |---|---|---|
 | Accounts, atoms, claims, stakes by day, the price of TRUST | the indexer, one request, about a second | 5 minutes |
-| Apps built on Intuition | `(app, has tag, Built on Intuition)`, by stake | 5 minutes |
+| Apps built on Intuition | `(app, has tag, Built on Intuition)`, by stake, with the copy of their picture the indexer checked, on IPFS | 5 minutes |
 | Who vouches for you | Atlas's claims, as on a person's page | 5 minutes |
 | What your people staked on | the indexer, by their addresses | 5 minutes |
 | Calls and events | the community's public Google calendar | 30 minutes |

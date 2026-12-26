@@ -177,7 +177,12 @@ export function AppsTile() {
           {data.slice(0, APPS_SHOWN).map((app) => {
             const row = (
               <>
-                <AppPicture {...app} className="size-8" />
+                <AppPicture
+                  name={app.name}
+                  image={app.image}
+                  isDao={app.isDao}
+                  className="size-8"
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-contrast">
                     {app.name}
@@ -251,56 +256,74 @@ export function EventsTile({ community }: CommunityProps) {
     <Tile title="Coming up" icon={CalendarDays} href={CALENDAR_URL}>
       <Read community={community}>
         {({ events }) =>
-          !events ? (
-            <Unread what="The calendar" />
-          ) : events.length === 0 ? (
-            <p className="text-muted">Nothing is planned yet.</p>
-          ) : (
-            <ul className="space-y-3">
-              {events.slice(0, 3).map((event) => (
-                <Event key={event.id} event={event} />
-              ))}
-            </ul>
-          )
+          events ? <Events events={events} /> : <Unread what="The calendar" />
         }
       </Read>
     </Tile>
   );
 }
 
-function Event({ event }: { event: CalendarEvent }) {
+/** When something is for whoever looks. A whole day is the same day everywhere: it starts at one's own midnight. */
+function whenIs({ start, end, isAllDay }: CalendarEvent) {
+  const here = (iso: string) => {
+    const at = new Date(iso);
+    return isAllDay
+      ? new Date(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate())
+      : at;
+  };
+  return { starts: here(start), ends: here(end) };
+}
+
+function Events({ events }: { events: readonly CalendarEvent[] }) {
+  // one that ends on a page left open goes
   const now = useNow(60_000);
-  const start = new Date(event.start);
-  const zone = event.isAllDay ? ({ timeZone: "UTC" } as const) : {};
+  const toCome = events
+    .map((event) => ({ ...event, ...whenIs(event) }))
+    .filter(({ ends }) => ends.getTime() > now);
+  if (toCome.length === 0)
+    return <p className="text-muted">Nothing is planned yet.</p>;
   return (
-    <li className="flex gap-3">
-      <span
-        aria-hidden
-        className="grid size-10 shrink-0 content-center rounded-md border border-edge text-center"
-      >
-        <span className="text-xs leading-none text-muted">
-          {start.toLocaleDateString(undefined, { month: "short", ...zone })}
-        </span>
-        <span className="mt-0.5 leading-none font-semibold text-contrast tabular-nums">
-          {start.toLocaleDateString(undefined, { day: "numeric", ...zone })}
-        </span>
-      </span>
-      <span className="min-w-0">
-        <a
-          href={event.url ?? DISCORD_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="line-clamp-1 rounded-sm font-medium text-contrast underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden"
-        >
-          {event.title}
-        </a>
-        <time dateTime={event.start} className="block text-xs text-muted">
-          {relativeTime(new Date(now), start)}
-          {!event.isAllDay &&
-            `, ${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`}
-        </time>
-      </span>
-    </li>
+    <ul className="space-y-3">
+      {toCome.slice(0, 3).map(({ id, title, url, start, starts, isAllDay }) => {
+        const hour = starts.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+        });
+        const isOn = starts.getTime() <= now;
+        return (
+          <li key={id} className="flex gap-3">
+            <span
+              aria-hidden
+              className="grid size-10 shrink-0 content-center rounded-md border border-edge text-center"
+            >
+              <span className="text-xs leading-none text-muted">
+                {starts.toLocaleDateString("en-US", { month: "short" })}
+              </span>
+              <span className="mt-0.5 leading-none font-semibold text-contrast tabular-nums">
+                {starts.getDate()}
+              </span>
+            </span>
+            <span className="min-w-0">
+              <a
+                href={url ?? DISCORD_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="line-clamp-1 rounded-sm font-medium text-contrast underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden"
+              >
+                {title}
+              </a>
+              <time
+                dateTime={isAllDay ? start.slice(0, 10) : start}
+                className="block text-xs text-muted"
+              >
+                {isOn ? "on now" : relativeTime(new Date(now), starts)}
+                {!isAllDay && (isOn ? `, since ${hour}` : `, ${hour}`)}
+              </time>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

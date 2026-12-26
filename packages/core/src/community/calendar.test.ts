@@ -80,6 +80,49 @@ describe("upcomingEvents", () => {
     ).toEqual(["2027-01-01T16:00 Friday"]);
   });
 
+  it("stops a series after as many calls as it was given", () => {
+    expect(
+      read(
+        60,
+        "UID:x\nDTSTART:20261218T160000Z\nRRULE:FREQ=WEEKLY;COUNT=3;BYDAY=FR\nSUMMARY:Friday",
+      ),
+    ).toEqual(["2027-01-01T16:00 Friday"]);
+  });
+
+  it("ends, whatever a series says of its weeks", () => {
+    expect(
+      read(
+        10,
+        "UID:x\nDTSTART:20261218T160000Z\nRRULE:FREQ=WEEKLY;INTERVAL=0;BYDAY=FR\nSUMMARY:Friday",
+      ),
+    ).toEqual(["2027-01-01T16:00 Friday"]);
+  });
+
+  it("holds with what nobody means, a number too large or an end before the start", () => {
+    expect(
+      read(
+        10,
+        "UID:x\nDTSTART;TZID=America/Chicago:20261225T100000\nRRULE:FREQ=WEEKLY;COUNT=99999999999999;BYDAY=FR\nSUMMARY:For ever",
+        "UID:y\nDTSTART;TZID=America/Chicago:20261228T100000\nRRULE:FREQ=WEEKLY;INTERVAL=99999999999999;BYDAY=MO\nSUMMARY:Once",
+        "UID:z\nDTSTART:20261226T173000Z\nDTEND:20261226T160000Z\nSUMMARY:Backwards",
+      ),
+    ).toEqual([
+      "2026-12-26T17:30 Backwards",
+      "2026-12-28T16:00 Once",
+      "2027-01-01T16:00 For ever",
+    ]);
+  });
+
+  it("leaves out only the event whose clock nobody knows", () => {
+    expect(
+      read(
+        30,
+        "UID:a\nDTSTART;TZID=Romance Standard Time:20261227T170000\nSUMMARY:When?",
+        "UID:b\nDTSTART:20261228T170000Z\nSUMMARY:Known",
+      ),
+    ).toEqual(["2026-12-28T17:00 Known"]);
+  });
+
   it("keeps a call that has just started, and a day until it is over", () => {
     expect(
       read(
@@ -89,6 +132,37 @@ describe("upcomingEvents", () => {
         "UID:c\nDTSTART:20261226T160000Z\nSUMMARY:Two hours ago",
       ),
     ).toEqual(["2026-12-26T00:00 Today", "2026-12-26T17:30 Half an hour ago"]);
+  });
+
+  it("keeps an event until it ends, an evening or several days", () => {
+    expect(
+      read(
+        3,
+        "UID:a\nDTSTART:20261226T150000Z\nDTEND:20261226T190000Z\nSUMMARY:Workshop",
+        "UID:b\nDTSTART:20261226T150000Z\nDTEND:20261226T160000Z\nSUMMARY:Over",
+        "UID:c\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261229\nSUMMARY:Hackathon",
+      ),
+    ).toEqual(["2026-12-24T00:00 Hackathon", "2026-12-26T15:00 Workshop"]);
+  });
+
+  it("says when each one ends, a call of a series as long as the first", () => {
+    const [event] = upcomingEvents(
+      calendar(`${CALL}\nDTEND;TZID=America/Chicago:20260806T130000`),
+      { now: NOW, days: 14 },
+    );
+    expect(event).toMatchObject({
+      start: "2027-01-07T18:00:00.000Z",
+      end: "2027-01-07T19:00:00.000Z",
+    });
+  });
+
+  it("keeps a whole day until it is over everywhere, for each browser to tell", () => {
+    const day = "UID:a\nDTSTART;VALUE=DATE:20261225\nSUMMARY:Holiday";
+    const at = (now: string) =>
+      upcomingEvents(calendar(day), { now: new Date(now), days: 3 }).length;
+    // still the 25th in California
+    expect(at("2026-12-26T05:00:00Z")).toBe(1);
+    expect(at("2026-12-26T12:00:00Z")).toBe(0);
   });
 
   it("reads long and escaped names, and where one joins", () => {
@@ -112,6 +186,17 @@ describe("upcomingEvents", () => {
       url: "https://x.com/i/spaces/1jGX?s=20",
       isAllDay: false,
     });
+  });
+
+  it("reads what is between quotes as one, and isn’t held up by a quote left open", () => {
+    const people = Array.from({ length: 40 }, (_, i) => `;X${i}=a`).join("");
+    expect(
+      read(
+        3,
+        'UID:a\nDTSTART;TZID="America/Chicago";X="a:b":20261227T120000\nSUMMARY:Quoted',
+        `UID:b\nDTSTART:20261227T190000Z\nATTENDEE${people}"\nSUMMARY:Left open`,
+      ),
+    ).toEqual(["2026-12-27T18:00 Quoted", "2026-12-27T19:00 Left open"]);
   });
 
   it("leaves out what was called off, and what was written twice", () => {

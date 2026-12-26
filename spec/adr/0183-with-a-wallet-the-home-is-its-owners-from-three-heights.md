@@ -23,12 +23,15 @@ related to the app, its people, its partners, the network and the news, seen fro
   draws one claim, with its three parts.
 - **Nothing needs a key, and no other site learns who visits.** The browser reads the indexer of the visitor's network.
   The server reads the community's calendar, GitHub, Discord and the blog, once for everyone, and keeps the last good
-  answer.
+  answer. The picture of an app is the copy the indexer checked, from the IPFS gateway the quests' pictures come from,
+  and not from the site it was taken from, which would see each visitor and could change it since.
 - **What can't be read says so, in its own tile, and is never taken for nothing.** It is not a vote nobody cast, nor a
   member who left, and it isn't counted for the next visit to compare with.
 - **What comes late costs its own tile.** The page is sent at once, and the treasury and the community after it. React
   Router turns an answer that takes 5 seconds into an error of the whole page, so the server stops waiting a little
   before. The read goes on, and the next page has it.
+- **Among the apps, the DAO is known by its ID.** Anyone can write an app under its name and stake on it, so no other app
+  with that name is shown, and none has its mark.
 - **What changed since the last visit is kept in the browser**, by wallet and network, as the inbox's marks are.
 - **The home has no news of its own.** Its lines are the inbox's, read in either place.
 

@@ -167,7 +167,12 @@ describe("What one sees from each height", () => {
     apps.mockReturnValue([
       { id: "1", name: "Sofia", url: "https://sofia.example/" },
       { id: "2", name: "Nexura" },
-      { id: "3", name: "Intuition Box" },
+      {
+        id: "3",
+        name: "Intuition Box",
+        isDao: true,
+        url: "https://intuition.box/",
+      },
     ]);
     active.mockReturnValue([{ account: someone(5) }]);
     const [, , intuition] = scenes();

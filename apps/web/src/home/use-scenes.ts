@@ -128,14 +128,13 @@ export function useScenes(me: Address, height: Height): Scene[] {
   const running = quests
     .filter(({ stage }) => stage === "live" || stage === "upcoming")
     .slice(0, RUNNING);
-  const isDao = (name: string) => MEMBER_ORGS.includes(name);
   // one that opens nowhere is on the list below, not in the sky
-  const built = (apps.data ?? []).flatMap(({ url, ...app }) =>
-    url && !isDao(app.name) ? [{ ...app, url }] : [],
+  const built = (apps.data ?? []).flatMap(({ url, isDao, ...app }) =>
+    url && !isDao ? [{ ...app, url }] : [],
   );
   const DAO = MEMBER_ORGS[0];
   // tagged on mainnet alone
-  const tagged = apps.data?.find(({ name }) => isDao(name));
+  const tagged = apps.data?.find(({ isDao }) => isDao);
 
   return [
     {

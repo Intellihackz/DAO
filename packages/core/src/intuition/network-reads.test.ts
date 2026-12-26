@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 
 import type { GraphqlRequest } from "../quests/schedule";
-import { readBuiltApps } from "./built-apps";
+import { DAO_APP_ID, readBuiltApps } from "./built-apps";
 import { PULSE_DAYS, readPulse } from "./pulse";
 import {
   latestByAccount,
   readActiveAccounts,
+  readLatestStakes,
   readStakesOf,
   type NetworkStake,
 } from "./stakes-of";
@@ -79,8 +80,7 @@ describe("readBuiltApps", () => {
     subject: {
       term_id: `id-${label}`,
       label,
-      image: "https://pictures.example/a.png",
-      cached_image: { safe: true },
+      cached_image: { safe: true, url: "ipfs://QmPicture" },
       value: {
         thing: { url: "https://sofia.example/", description: " An app " },
       },
@@ -88,12 +88,12 @@ describe("readBuiltApps", () => {
     },
     term: {
       total_market_cap: "5000000000000000000",
-      vaults: [{ position_count: 48 }],
+      positions_aggregate: count(228),
       ...term,
     },
   });
   const read = (...triples: object[]) =>
-    readBuiltApps(indexer({ triples }).gql, { curveId: "1", limit: 3 });
+    readBuiltApps(indexer({ triples }).gql, 3);
 
   it("reads each app with what backs it", async () => {
     expect(await read(app("Sofia"))).toEqual([
@@ -102,11 +102,44 @@ describe("readBuiltApps", () => {
         name: "Sofia",
         description: "An app",
         url: "https://sofia.example/",
-        image: "https://pictures.example/a.png",
+        image: "ipfs://QmPicture",
         staked: 5n * 10n ** 18n,
-        backers: 48,
+        backers: 228,
+        isDao: false,
       },
     ]);
+  });
+
+  it("counts whoever backs an app once, whichever curve they stake on, as its stake does", async () => {
+    const { gql, asked } = indexer({ triples: [] });
+    await readBuiltApps(gql, 3);
+    expect(asked[0].query).toMatch(
+      /positions_aggregate\([^{]*\{[^}]*\}[^}]*\}\s*\)\s*\{\s*aggregate\s*\{\s*count\(columns: account_id, distinct: true\)/,
+    );
+    expect(asked[0].query).not.toContain("curve");
+  });
+
+  it("knows the DAO by its ID, and shows nobody else under its name", async () => {
+    const dao = app("Intuition Box", {
+      term_id: DAO_APP_ID,
+      value: {
+        thing: null,
+        organization: { url: "https://intuition.box/", description: null },
+      },
+    });
+    const apps = await read(
+      // more backed than the DAO is
+      app("intuition.box"),
+      app("Intuition-Box "),
+      dao,
+      app("Intuition Boxing"),
+    );
+    expect(apps.map(({ name, isDao }) => [name, isDao])).toEqual([
+      ["Intuition Box", true],
+      ["Intuition Boxing", false],
+    ]);
+    // an organization's address is written elsewhere than a thing's
+    expect(apps[0].url).toBe("https://intuition.box/");
   });
 
   it("keeps the most backed of two that share a name, and no more than asked", async () => {
@@ -121,17 +154,22 @@ describe("readBuiltApps", () => {
   });
 
   it("shows no picture nobody looked at, and opens nothing but the web", async () => {
-    const [unseen, unsafe] = await read(
+    const [unseen, unsafe, elsewhere] = await read(
       app("a", {
         cached_image: null,
         value: { thing: { url: "null", description: null } },
       }),
       app("b", {
-        cached_image: { safe: false },
+        cached_image: { safe: false, url: "ipfs://QmPicture" },
         value: { thing: { url: "javascript:alert(1)", description: "" } },
       }),
+      // its own site would learn who looks, and could change it since
+      app("c", {
+        cached_image: { safe: true, url: "https://a.example/b" },
+        value: null,
+      }),
     );
-    for (const one of [unseen, unsafe]) {
+    for (const one of [unseen, unsafe, elsewhere]) {
       expect(one).not.toHaveProperty("image");
       expect(one).not.toHaveProperty("url");
     }
@@ -158,7 +196,7 @@ describe("what people staked on", () => {
   });
 
   it("reads an atom, a claim and a stake against one", async () => {
-    const { gql, asked } = indexer({
+    const { gql } = indexer({
       signals: [
         signal(),
         signal({ id: "2", term: claim("Triple"), delta: "-5" }),
@@ -166,7 +204,7 @@ describe("what people staked on", () => {
         signal({ id: "4", account: null }),
       ],
     });
-    const stakes = await readStakesOf(gql, ["0xA"], 10);
+    const stakes = await readStakesOf(gql, ["0xA"], { now: NOW, limit: 10 });
     expect(
       stakes.map(({ what, isAgainst, amount }) => [what, isAgainst, amount]),
     ).toEqual([
@@ -182,12 +220,27 @@ describe("what people staked on", () => {
         1000n,
       ],
     ]);
-    expect(asked[0].variables).toEqual({ accounts: ["0xA"], limit: 10 });
+  });
+
+  it("asks for what is recent: the indexer takes long over all there ever was, or gives up", async () => {
+    const { gql, asked } = indexer({ signals: [] });
+    await readStakesOf(gql, ["0xA"], { now: NOW, limit: 10 });
+    await readLatestStakes(gql, { now: NOW, limit: 5 });
+    const since = "2026-09-27T18:30:00.000Z";
+    expect(asked.map(({ variables }) => variables)).toEqual([
+      { accounts: ["0xA"], since, limit: 10 },
+      { since, limit: 5 },
+    ]);
+    for (const { query } of asked) {
+      expect(query).toContain("created_at: { _gte: $since }");
+      // a vote on several entries is several stakes of one moment
+      expect(query).toContain("order_by: [{ created_at: desc }, { id: desc }]");
+    }
   });
 
   it("asks nothing for nobody", async () => {
     const { gql, asked } = indexer({});
-    expect(await readStakesOf(gql, [], 10)).toEqual([]);
+    expect(await readStakesOf(gql, [], { now: NOW, limit: 10 })).toEqual([]);
     expect(asked).toHaveLength(0);
   });
 

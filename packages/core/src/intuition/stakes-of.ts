@@ -110,11 +110,27 @@ export function latestByAccount(
   return [...latest.values()];
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+/** How far back a latest stake is looked for. The indexer takes long over all there ever was, or gives up. */
+const RECENT = 90 * DAY;
+/** The moment `ms` before `now`, as the indexer reads it. */
+const before = (now: Date, ms: number) =>
+  new Date(now.getTime() - ms).toISOString();
+
+export interface RecentOptions {
+  now: Date;
+  /** How many stakes at most. */
+  limit: number;
+}
+
 const STAKES_OF = /* GraphQL */ `
-  query StakesOf($accounts: [String!]!, $limit: Int!) {
+  query StakesOf($accounts: [String!]!, $since: timestamptz!, $limit: Int!) {
     signals(
-      where: { account_id: { _in: $accounts } }
-      order_by: { created_at: desc }
+      where: {
+        account_id: { _in: $accounts }
+        created_at: { _gte: $since }
+      }
+      order_by: [{ created_at: desc }, { id: desc }]
       limit: $limit
     ) {
       ${FIELDS}
@@ -123,14 +139,18 @@ const STAKES_OF = /* GraphQL */ `
 `;
 
 const LATEST_STAKES = /* GraphQL */ `
-  query LatestStakes($limit: Int!) {
-    signals(order_by: { created_at: desc }, limit: $limit) {
+  query LatestStakes($since: timestamptz!, $limit: Int!) {
+    signals(
+      where: { created_at: { _gte: $since } }
+      order_by: [{ created_at: desc }, { id: desc }]
+      limit: $limit
+    ) {
       ${FIELDS}
     }
   }
 `;
 
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+const WEEK = 7 * DAY;
 /** More people than the sky has room for. */
 const MOST_ACTIVE = 120;
 
@@ -154,7 +174,7 @@ export async function readActiveAccounts(
 ): Promise<NetworkStake[]> {
   const { signals } = signalsSchema.parse(
     await gql(ACTIVE_ACCOUNTS, {
-      since: new Date(now.getTime() - WEEK).toISOString(),
+      since: before(now, WEEK),
       limit: MOST_ACTIVE,
     }),
   );
@@ -165,11 +185,15 @@ export async function readActiveAccounts(
 export async function readStakesOf(
   gql: GraphqlRequest,
   accounts: readonly string[],
-  limit: number,
+  { now, limit }: RecentOptions,
 ): Promise<NetworkStake[]> {
   if (accounts.length === 0) return [];
   const { signals } = signalsSchema.parse(
-    await gql(STAKES_OF, { accounts: [...accounts], limit }),
+    await gql(STAKES_OF, {
+      accounts: [...accounts],
+      since: before(now, RECENT),
+      limit,
+    }),
   );
   return signals.flatMap(stakeOf);
 }
@@ -177,8 +201,10 @@ export async function readStakesOf(
 /** What anyone staked on last, anywhere on Intuition, the newest first. */
 export async function readLatestStakes(
   gql: GraphqlRequest,
-  limit: number,
+  { now, limit }: RecentOptions,
 ): Promise<NetworkStake[]> {
-  const { signals } = signalsSchema.parse(await gql(LATEST_STAKES, { limit }));
+  const { signals } = signalsSchema.parse(
+    await gql(LATEST_STAKES, { since: before(now, RECENT), limit }),
+  );
   return signals.flatMap(stakeOf);
 }

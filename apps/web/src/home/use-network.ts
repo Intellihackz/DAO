@@ -11,7 +11,6 @@ import { readWorth } from "@intuition-box/core/intuition/worth";
 import { useQuery } from "@tanstack/react-query";
 
 import { indexerRequest } from "@/delegation/use-delegation-env";
-import { useCurveId } from "@/intuition/multivault";
 import { intuitionKey, readOf } from "@/intuition/use-intuition-query";
 import { useNow } from "@/lib/use-now";
 
@@ -40,23 +39,22 @@ export function usePulse() {
 }
 
 /** The apps built on Intuition, the most backed first. */
-export function useBuiltApps(limit: number) {
-  const curveId = useCurveId();
-  return readOf(
+export const useBuiltApps = (limit: number) =>
+  readOf(
     useQuery({
-      queryKey: keyOf("built-apps", curveId, limit),
-      queryFn: () => readBuiltApps(indexerRequest, { curveId, limit }),
+      queryKey: keyOf("built-apps", limit),
+      queryFn: () => readBuiltApps(indexerRequest, limit),
       ...SLOW,
     }),
   );
-}
 
 /** What was staked on last, anywhere on the network: read again every half a minute, while one looks. */
 export const useLatestStakes = () =>
   readOf(
     useQuery({
       queryKey: keyOf("latest-stakes"),
-      queryFn: () => readLatestStakes(indexerRequest, 5),
+      queryFn: () =>
+        readLatestStakes(indexerRequest, { now: new Date(), limit: 5 }),
       refetchInterval: MINUTE / 2,
       retry: 1,
     }),
@@ -83,7 +81,10 @@ export const useStakesOf = (accounts: readonly string[]) =>
       queryKey: keyOf("stakes-of", [...accounts].sort().join(",")),
       queryFn: async () =>
         latestByAccount(
-          await readStakesOf(indexerRequest, accounts, CIRCLE_STAKES),
+          await readStakesOf(indexerRequest, accounts, {
+            now: new Date(),
+            limit: CIRCLE_STAKES,
+          }),
         ),
       enabled: accounts.length > 0,
       ...SLOW,
