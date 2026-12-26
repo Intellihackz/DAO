@@ -10,16 +10,19 @@ const someone = (n: number) =>
   getAddress(`0x${n.toString(16).padStart(40, "0")}`);
 const ME = someone(99);
 const members = vi.fn<() => Address[]>();
+const membersRead = vi.fn<() => { isLoading: boolean; error: Error | null }>();
 const atlas = vi.fn<() => object | undefined>();
+const isReadingVoices = vi.fn<() => boolean>();
 const apps = vi.fn<() => object[]>();
 const active = vi.fn<() => object[]>();
 vi.mock("@/quests/standings", () => ({
-  useQuestMembers: () => ({ members: members(), isLoading: false }),
+  useQuestMembers: () => ({ members: members(), ...membersRead() }),
 }));
 vi.mock("@/delegation/use-delegate-reputation", () => ({
   useDelegateReputation: () => ({
     of: () => ({ atlas: atlas() }),
-    isLoading: false,
+    isLoading: isReadingVoices(),
+    isWhole: true,
   }),
 }));
 vi.mock("@/members/use-account-names", () => ({
@@ -51,6 +54,8 @@ const idsOn = (ring: number, scene: ReturnType<typeof scenes>[number]) =>
 
 beforeEach(() => {
   members.mockReturnValue([someone(1), ME]);
+  membersRead.mockReturnValue({ isLoading: false, error: null });
+  isReadingVoices.mockReturnValue(false);
   atlas.mockReturnValue({
     trust: said(someone(1)),
     collaborates: none,
@@ -118,6 +123,16 @@ describe("What one sees from each height", () => {
     expect(dao.caption).toMatch(/^You’re one of 13 members/);
   });
 
+  it("counts one member as one, and none as nobody", () => {
+    const said = (...them: Address[]) => {
+      members.mockReturnValue(them);
+      return scenes()[1].caption;
+    };
+    expect(said(ME)).toMatch(/^You’re the one member, around the DAO\./);
+    expect(said(someone(1))).toMatch(/^The one member, around the DAO\./);
+    expect(said()).toBe("Nobody is a member yet.");
+  });
+
   it("gives someone who is no member a place further out", () => {
     members.mockReturnValue([someone(1)]);
     const [, dao] = scenes();
@@ -127,6 +142,25 @@ describe("What one sees from each height", () => {
     expect(dao.bodies.find(({ id }) => id === ME)?.note).toMatch(
       /You aren’t a member yet/,
     );
+  });
+
+  it("says nothing of who is a member until it knows", () => {
+    members.mockReturnValue([]);
+    const said = () => {
+      const [, dao] = scenes();
+      return [dao.caption, dao.bodies.find(({ id }) => id === ME)?.note];
+    };
+    membersRead.mockReturnValue({ isLoading: true, error: null });
+    expect(said()).toEqual(["Looking for the members…", "You"]);
+    membersRead.mockReturnValue({ isLoading: false, error: new Error("503") });
+    expect(said()).toEqual(["The members couldn’t be read.", "You"]);
+  });
+
+  it("doesn’t wait for who carries a voice to say who vouches for one", () => {
+    isReadingVoices.mockReturnValue(true);
+    expect(scenes()[0].caption).toMatch(/^3 people vouch for you/);
+    atlas.mockReturnValue(undefined);
+    expect(scenes()[0].caption).toBe("Looking for who vouches for you…");
   });
 
   it("shows the apps that open somewhere around Intuition, and the DAO’s own claim", () => {

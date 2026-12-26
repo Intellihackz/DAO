@@ -1,13 +1,31 @@
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WeekTile } from "./dao-tiles";
-import { VoiceTile } from "./you-tiles";
+import { BackedTile, PeopleTile, VoiceTile } from "./you-tiles";
 
+const ME = "0x00000000000000000000000000000000000000Aa";
 const given = vi.fn<() => object | undefined>();
 const carried = vi.fn<() => object | undefined>();
+const stakes = vi.fn<() => number>();
+vi.mock("./use-network", () => ({
+  useWorth: () => ({ data: { assets: 10n ** 18n, stakes: stakes() } }),
+  usePulse: () => ({}),
+  useStakesOf: () => ({ data: [], isLoading: false, error: null }),
+}));
+vi.mock("./use-scenes", () => ({
+  useVouchers: () => ({
+    people: [{ address: ME }],
+    isLoading: false,
+    hasError: false,
+  }),
+}));
+vi.mock("@/quests/standings", () => ({
+  useQuestMembers: () => ({ members: [] }),
+}));
 vi.mock("@/delegation/use-my-delegations", () => ({
   useMyDelegations: () => ({ data: given() }),
 }));
@@ -52,6 +70,28 @@ describe("Your voice", () => {
   it("leaves its place where there is neither", () => {
     given.mockReturnValue({ kind: "predicate-missing" });
     expect(open().textContent).toBe("");
+  });
+});
+
+describe("What is yours", () => {
+  const read = (tile: ReactNode) =>
+    render(<MemoryRouter>{tile}</MemoryRouter>).container.textContent;
+
+  it("counts one stake as one", () => {
+    stakes.mockReturnValue(1);
+    expect(read(<BackedTile me={ME} />)).toContain(
+      "On 1 atom or claim across Intuition",
+    );
+    stakes.mockReturnValue(243);
+    expect(read(<BackedTile me={ME} />)).toContain(
+      "On 243 atoms and claims across Intuition",
+    );
+  });
+
+  it("says so when those who vouch for one never staked", () => {
+    const words = read(<PeopleTile me={ME} />);
+    expect(words).toContain("1 vouches for you");
+    expect(words).toContain("None of them has staked on anything lately.");
   });
 });
 

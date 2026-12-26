@@ -87,7 +87,15 @@ export function useLastVisit(
   useEffect(() => {
     // `counts` as it was written above
     const read = JSON.parse(known) as Record<string, number>;
-    if (Object.keys(read).length > 0) keep(key, read);
+    if (Object.keys(read).length === 0) return;
+    // what comes in on a tab behind another is seen once one is back on it
+    const keepWhatIsSeen = () => {
+      if (document.visibilityState === "visible") keep(key, read);
+    };
+    keepWhatIsSeen();
+    document.addEventListener("visibilitychange", keepWhatIsSeen);
+    return () =>
+      document.removeEventListener("visibilitychange", keepWhatIsSeen);
   }, [key, known]);
 
   return useMemo(() => {

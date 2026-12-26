@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { briefOf, type BriefFacts, type BriefQuest } from "./brief";
+import { briefOf, liveQuest, type BriefFacts, type BriefQuest } from "./brief";
 
 const NOW = new Date("2026-12-26T12:00:00Z");
 const at = (days: number) => new Date(NOW.getTime() + days * 86_400_000);
@@ -15,9 +15,9 @@ const quest = (id: string, over: Partial<BriefQuest> = {}): BriefQuest => ({
 });
 const brief = (over: Partial<BriefFacts> = {}) =>
   briefOf({
-    now: NOW,
     quests: [quest("live"), quest("old", { stage: "ended", end: at(-9) })],
     isMember: true,
+    entries: 4,
     hasVoted: false,
     members: 6,
     voted: 0,
@@ -29,21 +29,27 @@ describe("briefOf: the one thing the home says first", () => {
     expect(brief()).toMatchObject({
       kind: "vote",
       quest: { id: "live" },
-      isLastDay: false,
       voted: 0,
       members: 6,
     });
-  });
-
-  it("knows the last day", () => {
-    const quests = [quest("live", { end: at(0.9) })];
-    expect(brief({ quests })).toMatchObject({ isLastDay: true });
   });
 
   it("asks nothing of a member whose vote couldn’t be read", () => {
     expect(brief({ hasVoted: null })).toMatchObject({
       kind: "open",
       quest: { id: "live" },
+    });
+  });
+
+  it("asks nothing of someone who may be a member, when nobody can tell", () => {
+    expect(brief({ isMember: null }).kind).toBe("open");
+  });
+
+  it("doesn’t make up how many voted when that couldn’t be read", () => {
+    expect(brief({ voted: null })).toMatchObject({ kind: "vote", voted: null });
+    expect(brief({ voted: null, hasVoted: true })).toMatchObject({
+      kind: "voted",
+      voted: null,
     });
   });
 
@@ -56,12 +62,26 @@ describe("briefOf: the one thing the home says first", () => {
   });
 
   it("invites someone who has no vote to enter", () => {
-    expect(brief({ isMember: false }).kind).toBe("enter");
+    expect(brief({ isMember: false })).toMatchObject({
+      kind: "enter",
+      isFirst: false,
+    });
+  });
+
+  it("asks nobody to vote while there is nothing to vote on, but to enter", () => {
+    for (const isMember of [true, false, null])
+      expect(brief({ isMember, entries: 0 })).toMatchObject({
+        kind: "enter",
+        isFirst: true,
+      });
+    expect(brief({ entries: null, hasVoted: null }).kind).toBe("open");
   });
 
   it("takes the quest that ends first when two run", () => {
     const quests = [quest("later", { end: at(6) }), quest("sooner")];
     expect(brief({ quests })).toMatchObject({ quest: { id: "sooner" } });
+    // whoever reads its votes asks for the same one
+    expect(liveQuest(quests)?.id).toBe("sooner");
   });
 
   it("says what comes next when nothing runs, the soonest first", () => {

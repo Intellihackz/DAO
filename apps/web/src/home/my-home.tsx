@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from "react";
 
-import { briefOf } from "@intuition-box/core/dao/brief";
+import { briefOf, liveQuest } from "@intuition-box/core/dao/brief";
 import { sharesOf } from "@intuition-box/core/intuition/queries";
 import { Skeleton } from "@waveso/ui/skeleton";
 import type { Address } from "viem";
@@ -16,7 +16,7 @@ import { useAccountNames } from "@/members/use-account-names";
 import { OnboardingBanner } from "@/onboarding/onboarding-banner";
 import { useQuestMembers, useQuestStandings } from "@/quests/standings";
 import { useQuestTriples } from "@/quests/use-quest-triples";
-import { useDatedQuests, useQuests } from "@/quests/use-quests";
+import { useDatedQuests } from "@/quests/use-quests";
 
 import { BriefLine } from "./brief-line";
 import {
@@ -68,8 +68,9 @@ function lastHere(at: Date, now: number): string {
   const days = daysBetween(at, new Date(now));
   if (days === 0) return "earlier today";
   if (days === 1) return "yesterday";
+  // in a sentence, so in the sentence's language and not the browser's
   return at.toLocaleDateString(
-    undefined,
+    "en-US",
     days < 7 ? { weekday: "long" } : { day: "numeric", month: "long" },
   );
 }
@@ -87,17 +88,17 @@ const listed = (parts: readonly string[]) =>
  */
 export function MyHome({ me, treasury, community }: MyHomeProps) {
   const { quests, isLoading, error: questsError } = useDatedQuests();
-  const live = quests.find(
-    ({ stage, start, end }) => stage === "live" && start && end,
-  );
+  const live = liveQuest(quests);
   const { triplesData: entries, error: entriesError } = useQuestTriples({
     questId: live?.id,
     userAddress: me,
   });
   const standings = useQuestStandings(live?.id);
-  const briefs = useQuests();
-  const reward = briefs.quests.find(({ id }) => id === live?.id)?.reward;
-  const { members, isLoading: isLoadingMembers } = useQuestMembers();
+  const {
+    members,
+    isLoading: isLoadingMembers,
+    error: membersError,
+  } = useQuestMembers();
   const values = useDaoClaims("value");
   const vouchers = useVouchers(me);
   const { unread } = useInbox();
@@ -112,6 +113,12 @@ export function MyHome({ me, treasury, community }: MyHomeProps) {
           sharesOf(entry.counter_positions) > 0n,
       )
     : null;
+  // undefined while they are read, null when they couldn't be
+  const voted = standings.isLoading
+    ? undefined
+    : standings.error
+      ? null
+      : standings.memberVoters;
   const isRead =
     !isLoading &&
     !isLoadingMembers &&
@@ -120,21 +127,22 @@ export function MyHome({ me, treasury, community }: MyHomeProps) {
     ? null
     : isRead
       ? briefOf({
-          now: new Date(now),
           quests,
-          isMember: members.some((member) => member === me),
+          isMember: membersError ? null : members.some((m) => m === me),
+          entries: entries ? entries.triples.length : null,
           hasVoted,
           members: members.length,
-          voted: standings.memberVoters,
+          voted: voted ?? null,
         })
       : undefined;
 
+  // what couldn't be read isn't counted: none today would be news of everyone next time
   const visit = useLastVisit(me, {
     // each quest's own: last week's entries aren't this week's
     ...(live && { [`entries:${live.id}`]: entries?.triples.length }),
-    members: isLoadingMembers ? undefined : members.length,
+    members: isLoadingMembers || membersError ? undefined : members.length,
     values: values.data?.triples.length,
-    trust: vouchers.isLoading ? undefined : vouchers.trust,
+    trust: vouchers.isWhole ? vouchers.trust : undefined,
   });
   const changeOf = (name: string) => visit?.changeOf(name) ?? 0;
   const news = Object.entries(CHANGES).flatMap(([name, { one, many }]) => {
@@ -181,20 +189,10 @@ export function MyHome({ me, treasury, community }: MyHomeProps) {
           </Part>
           <Part height="dao">
             <WeekTile
-              quest={
-                live?.start && live.end
-                  ? {
-                      id: live.id,
-                      title: live.title,
-                      start: live.start,
-                      end: live.end,
-                    }
-                  : undefined
-              }
-              entries={entries?.triples.length}
-              voted={standings.memberVoters}
+              quest={live}
+              entries={entriesError ? null : entries?.triples.length}
+              voted={voted}
               members={members.length}
-              reward={reward}
               isLoading={isLoading}
               hasError={!!questsError}
             />

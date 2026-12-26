@@ -55,9 +55,13 @@ export type DelegateReputation = {
  * attesting on both counts once. One network failing leaves the other's.
  */
 const ATLAS_NETWORKS = [INTUITION_NETWORKS.mainnet, INTUITION_NETWORKS.testnet];
+interface AtlasRead extends AtlasRows {
+  /** Whether both networks answered: a count of one of them alone is too low. */
+  isWhole: boolean;
+}
 async function readAtlasEverywhere(
   delegates: readonly Address[],
-): Promise<AtlasRows> {
+): Promise<AtlasRead> {
   const reads = await Promise.allSettled(
     ATLAS_NETWORKS.map((network) =>
       readAtlasRows(
@@ -74,6 +78,7 @@ async function readAtlasEverywhere(
   return {
     relations: read.flatMap((r) => r.relations),
     attributes: read.flatMap((r) => r.attributes),
+    isWhole: read.length === reads.length,
   };
 }
 
@@ -116,7 +121,7 @@ export function useDelegateReputation({
     ...DELEGATION_QUERY,
   });
   const queryClient = useQueryClient();
-  const wider = () => widerRead<AtlasRows>(queryClient, ATLAS_KEY, shown);
+  const wider = () => widerRead<AtlasRead>(queryClient, ATLAS_KEY, shown);
   const atlas = useQuery({
     queryKey: [...ATLAS_KEY, shown],
     queryFn: () => readAtlasEverywhere(shown),
@@ -155,5 +160,9 @@ export function useDelegateReputation({
       names,
     };
   };
-  return { of, isLoading: voices.isLoading || atlas.isLoading };
+  return {
+    of,
+    isLoading: voices.isLoading || atlas.isLoading,
+    isWhole: atlas.data?.isWhole ?? false,
+  };
 }

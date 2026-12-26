@@ -31,7 +31,10 @@ describe("useLastVisit", () => {
       toFake: ["Date"],
     });
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("says nothing on a first visit, then what changed since", async () => {
     expect(await visit({ entries: 4, members: 6 })).toBeNull();
@@ -56,6 +59,35 @@ describe("useLastVisit", () => {
     const seen = await visit({ entries: undefined, values: 20 });
     expect(seen?.changeOf("entries")).toBe(0);
     expect(seen?.changeOf("values")).toBe(0);
+  });
+
+  it("doesn’t take as seen what came in on a tab behind another", async () => {
+    const see = (state: DocumentVisibilityState) => {
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    /** A page loaded anew, still open. */
+    const open = async (counts: Counts) => {
+      vi.resetModules();
+      const { useLastVisit } = await import("./use-last-visit");
+      return renderHook((read: Counts) => useLastVisit(ME, read), {
+        initialProps: counts,
+      });
+    };
+    const left = await open({ entries: 4 });
+    see("hidden");
+    pass(5 * HOUR);
+    left.rerender({ entries: 7 });
+    pass(6 * HOUR);
+    const { result, unmount } = await open({ entries: 7 });
+    expect(result.current?.changeOf("entries")).toBe(3);
+    expect(result.current?.at).toEqual(new Date("2026-12-23T10:00:00Z"));
+    unmount();
+    // back on the tab, they have seen it
+    see("visible");
+    left.unmount();
+    pass(24 * HOUR);
+    expect((await visit({ entries: 7 }))?.changeOf("entries")).toBe(0);
   });
 
   it("keeps each wallet’s own", async () => {

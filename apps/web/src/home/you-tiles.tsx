@@ -115,7 +115,7 @@ export function BackedTile({ me }: MineProps) {
   const price = pulse.data?.prices.at(-1)?.usd;
   const trust = worth.data && Number(formatEther(worth.data.assets));
   return (
-    <Tile title="What you back" icon={Coins} to="/profile?tab=history">
+    <Tile title="What you back" icon={Coins}>
       {worth.error ? (
         <p className="text-muted">Your stakes couldn’t be read.</p>
       ) : trust === undefined || !worth.data ? (
@@ -128,7 +128,9 @@ export function BackedTile({ me }: MineProps) {
               {price && INTUITION.key === "mainnet"
                 ? `About ${(trust * price).toLocaleString("en-US", { style: "currency", currency: "USD" })}, on `
                 : "On "}
-              {worth.data.stakes.toLocaleString("en-US")} atoms and claims
+              {worth.data.stakes === 1
+                ? "1 atom or claim"
+                : `${worth.data.stakes.toLocaleString("en-US")} atoms and claims`}{" "}
               across Intuition
             </>
           }
@@ -146,11 +148,11 @@ export function BackedTile({ me }: MineProps) {
 /** What others say the visitor is good at, and how many trust them. */
 export function StandingTile({ me }: MineProps) {
   const { members } = useQuestMembers();
-  const { of, isLoading } = useDelegateReputation({
+  const reputation = useDelegateReputation({
     delegates: [me],
     isMember: (address) => members.some((m) => m === address),
   });
-  const { atlas } = of(me);
+  const { atlas } = reputation.of(me);
   const trusted = atlas?.trust.accounts.length ?? 0;
   const byMembers = atlas?.trust.members.length ?? 0;
   return (
@@ -159,10 +161,12 @@ export function StandingTile({ me }: MineProps) {
       icon={Sparkles}
       to={`/members/${me}#what-others-say`}
     >
-      {isLoading ? (
-        <Skeleton className="h-12 w-36 rounded-md" />
-      ) : !atlas ? (
-        <p className="text-muted">It couldn’t be read.</p>
+      {!atlas ? (
+        reputation.isLoading ? (
+          <Skeleton className="h-12 w-36 rounded-md" />
+        ) : (
+          <p className="text-muted">It couldn’t be read.</p>
+        )
       ) : (
         <>
           <Figure
@@ -239,7 +243,10 @@ export function PeopleTile({ me }: MineProps) {
       title="Your people, lately"
       icon={Users}
       isWide
-      aside={people.length > 0 && `${people.length} vouch for you`}
+      aside={
+        people.length > 0 &&
+        `${people.length} ${people.length === 1 ? "vouches" : "vouch"} for you`
+      }
     >
       {isReading ? (
         <LinesSkeleton />
@@ -258,9 +265,13 @@ export function PeopleTile({ me }: MineProps) {
           </a>
           , people say whom they trust and work with.
         </p>
+      ) : !stakes.data?.length ? (
+        <p className="text-muted">
+          None of them has staked on anything lately.
+        </p>
       ) : (
         <ul>
-          {(stakes.data ?? []).slice(0, FEW + 1).map((stake) => (
+          {stakes.data.slice(0, FEW + 1).map((stake) => (
             <li key={stake.id}>
               <Link to={`/members/${stake.account}`} className={ROW_LINK}>
                 <AccountAvatar

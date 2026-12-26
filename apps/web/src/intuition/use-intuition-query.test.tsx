@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isForAnother, useIntuitionQuery } from "./use-intuition-query";
 
@@ -43,6 +47,7 @@ const arrived = (part: { result: { current: { data?: string } } }) =>
 beforeEach(() => {
   request.mockReset().mockResolvedValue("read");
 });
+afterEach(() => onlineManager.setOnline(true));
 
 describe("useIntuitionQuery", () => {
   it("reads once what another part of the page keeps live", async () => {
@@ -103,6 +108,23 @@ describe("useIntuitionQuery", () => {
     await part.again();
     await arrived(part);
     expect(part.result.current.error).toBeNull();
+  });
+
+  it("is still reading while there is no connection, and doesn't say that there is nothing", async () => {
+    onlineManager.setOnline(false);
+    const part = page()({});
+    expect(part.result.current).toEqual({
+      data: undefined,
+      isLoading: true,
+      error: null,
+    });
+    act(() => onlineManager.setOnline(true));
+    await arrived(part);
+    expect(part.result.current.isLoading).toBe(false);
+  });
+
+  it("isn't reading while it is off", () => {
+    expect(page()({ enabled: false }).result.current.isLoading).toBe(false);
   });
 
   it("doesn't count on a part that only waits, as the command menu while it is closed", async () => {

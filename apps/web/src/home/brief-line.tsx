@@ -28,17 +28,22 @@ function useTimeLeft(date: Date | undefined): string {
   return relativeTime(new Date(now), date);
 }
 
-/** Who has voted, for a member who may be the first. */
-const votedSoFar = (voted: number, members: number) =>
-  voted === 0
-    ? "No member has voted yet, so yours would be the first."
-    : `${voted} of ${members} members have voted.`;
+/** Who has voted, for a member who may be the first. Nothing when that couldn't be read. */
+const votedSoFar = (voted: number | null, members: number) =>
+  voted === null
+    ? ""
+    : voted === 0
+      ? " No member has voted yet, so yours would be the first."
+      : ` ${voted} of ${members} members ${voted === 1 ? "has" : "have"} voted.`;
 
-/** Who else has, for a member who voted. */
-const othersToo = (others: number, members: number) =>
-  others < 1
+/** Who else has, for a member who voted, one of the `voted`. */
+const othersToo = (voted: number | null, members: number) => {
+  if (voted === null) return "";
+  const others = voted - 1;
+  return others < 1
     ? ", the first member to"
     : `, and so did ${others} other ${others === 1 ? "member" : "members"} of ${members}`;
+};
 
 export interface BriefLineProps {
   /** Undefined while the quests are read, null when they couldn't be. */
@@ -77,7 +82,7 @@ export function BriefLine({ brief, children }: BriefLineProps) {
           words: (
             <>
               <Em>{brief.quest.title}</Em> closes <Em>{left}</Em> and you
-              haven’t voted. {votedSoFar(brief.voted, brief.members)}
+              haven’t voted.{votedSoFar(brief.voted, brief.members)}
             </>
           ),
           action: (
@@ -91,8 +96,8 @@ export function BriefLine({ brief, children }: BriefLineProps) {
           words: (
             <>
               You voted on <Em>{brief.quest.title}</Em>
-              {othersToo(brief.voted - 1, brief.members)}. It closes{" "}
-              <Em>{left}</Em>.
+              {othersToo(brief.voted, brief.members)}. It closes <Em>{left}</Em>
+              .
             </>
           ),
           action: (
@@ -118,8 +123,9 @@ export function BriefLine({ brief, children }: BriefLineProps) {
         return {
           words: (
             <>
-              <Em>{brief.quest.title}</Em> closes <Em>{left}</Em>. Anyone can
-              enter, and the best three share the reward.
+              <Em>{brief.quest.title}</Em> closes <Em>{left}</Em>.{" "}
+              {brief.isFirst ? "Nobody has entered yet" : "Anyone can enter"},
+              and the best three share the reward.
             </>
           ),
           action: <ButtonLink to={entryHref}>Submit an entry</ButtonLink>,
@@ -143,12 +149,16 @@ export function BriefLine({ brief, children }: BriefLineProps) {
           words: (
             <>
               No quest is planned.{" "}
-              {brief.proposals > 0 ? (
+              {brief.proposals === 0 ? (
+                "What should the DAO do next?"
+              ) : brief.proposals === 1 ? (
+                <>
+                  <Em>1 proposal</Em> waits for your stake.
+                </>
+              ) : (
                 <>
                   <Em>{brief.proposals} proposals</Em> wait for your stake.
                 </>
-              ) : (
-                "What should the DAO do next?"
               )}
             </>
           ),

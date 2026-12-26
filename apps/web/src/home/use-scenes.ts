@@ -46,6 +46,8 @@ export interface Voucher {
 export function useVouchers(me: Address): {
   people: Voucher[];
   trust: number;
+  /** Whether both networks answered, so that `trust` can be compared with another day's. */
+  isWhole: boolean;
   isLoading: boolean;
   hasError: boolean;
 } {
@@ -82,15 +84,21 @@ export function useVouchers(me: Address): {
   return {
     people,
     trust: atlas?.trust.accounts.length ?? 0,
-    isLoading: reputation.isLoading,
-    hasError: !reputation.isLoading && !atlas,
+    isWhole: reputation.isWhole,
+    // the rest of it is who carries a voice, which takes longer and isn't needed here
+    isLoading: !atlas && reputation.isLoading,
+    hasError: !atlas && !reputation.isLoading,
   };
 }
 
 /** What one sees from each height, from the closest to the highest. */
 export function useScenes(me: Address, height: Height): Scene[] {
   const { people, isLoading, hasError } = useVouchers(me);
-  const { members, isLoading: isLoadingMembers } = useQuestMembers();
+  const {
+    members,
+    isLoading: isLoadingMembers,
+    error: membersError,
+  } = useQuestMembers();
   const { quests } = useDatedQuests();
   const values = useDaoClaims("value");
   const apps = useBuiltApps(APPS);
@@ -169,7 +177,10 @@ export function useScenes(me: Address, height: Height): Scene[] {
               {
                 ...person(me),
                 ring: 2 as const,
-                note: "You aren’t a member yet. Anyone can nominate you, you included.",
+                note:
+                  isLoadingMembers || membersError
+                    ? "You"
+                    : "You aren’t a member yet. Anyone can nominate you, you included.",
               },
             ]),
         ...running.map(({ id, title, stage }) => ({
@@ -203,9 +214,17 @@ export function useScenes(me: Address, height: Height): Scene[] {
       ],
       caption: isLoadingMembers
         ? "Looking for the members…"
-        : isMember(me)
-          ? `You’re one of ${members.length} members, around the DAO. Further out is what they decide.`
-          : `The ${members.length} members, around the DAO. Further out is what they decide.`,
+        : membersError
+          ? "The members couldn’t be read."
+          : members.length === 0
+            ? "Nobody is a member yet."
+            : `${
+                members.length === 1
+                  ? `${isMember(me) ? "You’re the" : "The"} one member`
+                  : isMember(me)
+                    ? `You’re one of ${members.length} members`
+                    : `The ${members.length} members`
+              }, around the DAO. Further out is what they decide.`,
     },
     {
       height: "intuition",

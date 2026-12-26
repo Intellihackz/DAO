@@ -47,7 +47,7 @@ const EXTERNAL_ROW =
   "-mx-2 flex items-center gap-2.5 rounded-md px-2 py-1.5 motion-color hover:bg-highlighted focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden";
 
 const dayLabel = ({ day }: PulseDay) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -79,7 +79,7 @@ export function StakesTile() {
           <dl className="grid grid-cols-2 content-between gap-x-4 gap-y-3">
             {[
               { name: "Accounts", value: count(data.accounts) },
-              { name: "Active today", value: count(data.active) },
+              { name: "Active in 24 hours", value: count(data.active) },
               { name: "Atoms", value: count(data.atoms) },
               { name: "Claims", value: count(data.claims) },
               {
@@ -119,7 +119,7 @@ const hasPrice = () => INTUITION.key === "mainnet";
 
 /** The price of TRUST over three months. */
 export function PriceTile() {
-  const { data } = usePulse();
+  const { data, error } = usePulse();
   if (!hasPrice() || (data && data.prices.length < 2)) return null;
   const first = data?.prices[0].usd ?? 1;
   return (
@@ -128,7 +128,9 @@ export function PriceTile() {
       icon={ChartLine}
       href="https://www.coingecko.com/en/coins/intuition"
     >
-      {!data ? (
+      {error ? (
+        <p className="text-muted">The price couldn’t be read.</p>
+      ) : !data ? (
         <Skeleton className="h-28 rounded-md" />
       ) : (
         <div className="flex min-h-28 flex-1 flex-col">
@@ -141,7 +143,7 @@ export function PriceTile() {
                 label={
                   isLast
                     ? `${usd >= first ? "Up" : "Down"} ${Math.abs(((usd - first) / first) * 100).toFixed(0)}% in three months`
-                    : new Date(at).toLocaleDateString(undefined, {
+                    : new Date(at).toLocaleDateString("en-US", {
                         day: "numeric",
                         month: "long",
                       })
@@ -317,6 +319,8 @@ export function ShippedTile({ community }: CommunityProps) {
         {({ shipped }) =>
           !shipped ? (
             <Unread what="GitHub" />
+          ) : shipped.length === 0 ? (
+            <p className="text-muted">Nothing yet.</p>
           ) : (
             <ul className="space-y-3">
               {shipped.slice(0, 3).map((change) => (

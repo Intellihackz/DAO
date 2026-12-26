@@ -12,15 +12,17 @@ export interface BriefQuest {
   stage: "proposed" | "upcoming" | "live" | "ended";
 }
 
+/** What the brief is told from. Null is what couldn't be read, and it is never guessed at. */
 export interface BriefFacts {
-  now: Date;
   quests: readonly BriefQuest[];
-  isMember: boolean;
-  /** Whether the visitor staked on an entry of the live quest; null when that couldn't be read. */
+  isMember: boolean | null;
+  /** How many entries the live quest has. */
+  entries: number | null;
+  /** Whether the visitor staked on an entry of the live quest. */
   hasVoted: boolean | null;
   members: number;
   /** Members who voted on the live quest. */
-  voted: number;
+  voted: number | null;
 }
 
 export type Brief =
@@ -28,43 +30,45 @@ export type Brief =
   | {
       kind: "vote";
       quest: BriefQuest & { end: Date };
-      isLastDay: boolean;
-      voted: number;
+      voted: number | null;
       members: number;
     }
   /** They voted: who else has. */
   | {
       kind: "voted";
       quest: BriefQuest & { end: Date };
-      voted: number;
+      voted: number | null;
       members: number;
     }
-  /** It runs, and nobody can tell whether they voted. */
+  /** It runs, and nobody can tell whether they have a vote, or whether they cast it. */
   | { kind: "open"; quest: BriefQuest & { end: Date } }
-  /** They aren't a member, and can enter the quest. */
-  | { kind: "enter"; quest: BriefQuest & { end: Date } }
+  /** They aren't a member, or nobody has entered yet: they can. */
+  | { kind: "enter"; quest: BriefQuest & { end: Date }; isFirst: boolean }
   | { kind: "next"; quest: BriefQuest & { start: Date } }
   /** Nothing runs and nothing is planned. */
   | { kind: "quiet"; proposals: number };
 
-const DAY = 24 * 60 * 60 * 1000;
-
-export function briefOf(facts: BriefFacts): Brief {
-  const { now, quests, isMember, hasVoted, members, voted } = facts;
-  const live = quests
+/** The quest under way: the one that ends first, if two ever run. */
+export const liveQuest = <Quest extends BriefQuest>(
+  quests: readonly Quest[],
+): (Quest & { end: Date }) | undefined =>
+  quests
     .filter((quest) => quest.stage === "live")
     .flatMap((quest) => (quest.end ? [{ ...quest, end: quest.end }] : []))
-    // the one that ends first, if two ever run
     .sort((a, b) => a.end.getTime() - b.end.getTime())[0];
+
+export function briefOf(facts: BriefFacts): Brief {
+  const { quests, isMember, entries, hasVoted, members, voted } = facts;
+  const live = liveQuest(quests);
   if (live) {
-    if (!isMember) return { kind: "enter", quest: live };
+    if (isMember === false || entries === 0)
+      return { kind: "enter", quest: live, isFirst: entries === 0 };
     // asking someone who voted to vote is worse than not asking
-    if (hasVoted === null) return { kind: "open", quest: live };
-    if (hasVoted) return { kind: "voted", quest: live, voted, members };
+    if (isMember === null || hasVoted === null)
+      return { kind: "open", quest: live };
     return {
-      kind: "vote",
+      kind: hasVoted ? "voted" : "vote",
       quest: live,
-      isLastDay: live.end.getTime() - now.getTime() <= DAY,
       voted,
       members,
     };

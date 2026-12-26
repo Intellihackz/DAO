@@ -18,6 +18,7 @@ import { useMembershipClaims } from "@/members/members";
 import { useAccountNames } from "@/members/use-account-names";
 import { accountOf } from "@/members/use-member-items";
 import { useQuestMembers } from "@/quests/standings";
+import type { DatedQuest } from "@/quests/use-quests";
 import { formatMonth, formatUsdWhole } from "@/treasury/format";
 
 import { Figure, Tile } from "./tile";
@@ -32,7 +33,7 @@ export function Change({ by, since }: { by: number; since?: Date }) {
   return (
     <span
       className="rounded-sm bg-primary/10 px-1.5 py-0.5 font-medium text-success tabular-nums"
-      title={`Since ${since.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}`}
+      title={`Since ${since.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}`}
     >
       {by > 0 ? "+" : "−"}
       {Math.abs(by).toLocaleString("en-US")}
@@ -41,12 +42,20 @@ export function Change({ by, since }: { by: number; since?: Date }) {
   );
 }
 
+/** A figure where it goes: a mark while it is read, and a word when it couldn't be. */
+const figureOf = (
+  read: number | null | undefined,
+  say: (n: number) => string = String,
+) => (read === undefined ? "…" : read === null ? "Unread" : say(read));
+
 export interface WeekTileProps {
-  quest?: { id: string; title: string; start: Date; end: Date };
-  entries?: number;
-  voted: number;
+  /** The quest under way: one that runs has started. */
+  quest?: Pick<DatedQuest, "id" | "title" | "start" | "reward"> & { end: Date };
+  /** Undefined while they are read, null when they couldn't be. */
+  entries?: number | null;
+  /** Members who voted, the same. */
+  voted?: number | null;
   members: number;
-  reward?: string;
   isLoading: boolean;
   hasError: boolean;
 }
@@ -57,7 +66,6 @@ export function WeekTile({
   entries,
   voted,
   members,
-  reward,
   isLoading,
   hasError,
 }: WeekTileProps) {
@@ -68,7 +76,7 @@ export function WeekTile({
         <Skeleton className="h-24 rounded-md" />
       </Tile>
     );
-  if (!quest)
+  if (!quest?.start)
     return (
       <Tile title="This week’s quest" icon={LayoutGrid} to="/quests" isWide>
         <p className="text-muted">
@@ -76,7 +84,7 @@ export function WeekTile({
         </p>
       </Tile>
     );
-  const { id, title, start, end } = quest;
+  const { id, title, start, end, reward } = quest;
   const days = Math.max(1, Math.round((+end - +start) / DAY));
   const day = Math.min(days, Math.floor((now - +start) / DAY) + 1);
   return (
@@ -115,8 +123,11 @@ export function WeekTile({
       <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
         {[
           { name: "Day", value: `${day} of ${days}` },
-          { name: "Entries", value: entries ?? "…" },
-          { name: "Members who voted", value: `${voted} of ${members}` },
+          { name: "Entries", value: figureOf(entries) },
+          {
+            name: "Members who voted",
+            value: figureOf(voted, (n) => `${n} of ${members}`),
+          },
           { name: "Reward", value: reward ?? "None yet" },
         ].map(({ name, value }) => (
           <div key={name}>
