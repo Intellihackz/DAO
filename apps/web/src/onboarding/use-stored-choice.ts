@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 
 import {
-  browserStore,
   readChoice,
   writeChoice,
 } from "@intuition-box/core/delegation/onboarding-choice";
 import type { Address } from "viem";
+
+import { browserStore } from "@/lib/browser-store";
 
 // never changed in place: a new choice is a new array
 const NONE: Address[] = [];

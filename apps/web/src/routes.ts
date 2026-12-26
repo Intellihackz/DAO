@@ -12,27 +12,35 @@ export default [
   route("api/docs-search", "routes/resources/docs-search.ts"), // the documentation's search
 
   route("activity", "routes/activity.tsx"), // every quest's activity, live
-  route("budget", "routes/budget.tsx"), // the monthly budget, and the lines members back
+  route("inbox", "routes/inbox.tsx"), // what happened to what is yours, and what you can still do
   route("delegations", "routes/delegations.tsx"), // who lends their voice to whom
-  route("members", "routes/members.tsx"), // the members, and nominating one
   route("onboarding", "routes/onboarding.tsx"), // get started: pick your delegates
   route("profile", "routes/profile.tsx"), // your accounts, delegates and voices
-  route("proposals", "routes/proposals.tsx"), // quests no admin has scheduled yet
+  route("proposals", "routes/proposals-redirect.ts"), // the quests' first stage: on to /quests?stage=proposed
   route("propose", "routes/propose.tsx"), // moved into the composer: on to /?new=quest
-  route("schedule", "routes/schedule.tsx"), // admins: schedule a quest
+  route("schedule", "routes/schedule-redirect.ts"), // done on the quest's page now: on to it, or to the proposals
   route("treasury", "routes/treasury.tsx"), // the DAO's two Safes on Ethereum
-  route("values", "routes/values.tsx"), // the values members propose and back
-  route("vote-list", "routes/vote-list.tsx"), // every claim, to vote on
+  route("vote-list", "routes/vote-list-redirect.ts"), // every claim to vote on, gone: on to the quests
+
+  ...prefix("budget", [
+    index("routes/budget.tsx"), // the monthly budget, and the lines members back
+    route(":id", "routes/budget-line.tsx"), // one line, and staking on it
+  ]),
+
+  ...prefix("members", [
+    index("routes/members.tsx"), // the members and the people nominated, by stage
+    route(":address", "routes/member.tsx"), // one person, and staking on their membership
+  ]),
 
   ...prefix("quests", [
-    index("routes/quests.tsx"), // this week's quest, the past ones and the proposals
-    route(":id", "routes/quest-layout.tsx", [
-      index("routes/quest-tab-redirect.ts"), // a quest opens on its overview
-      route("overview", "routes/quest-overview.tsx"), // the brief, the entries, the standings
-      route("details", "routes/quest-details.tsx"), // the quest's facts on the graph
-      route("vote", "routes/quest-vote.tsx"), // vote on the entries
-      route("activity", "routes/quest-activity.tsx"), // the quest's activity, live
-    ]),
+    index("routes/quests.tsx"), // every quest by stage, from the proposals to the ended ones
+    route(":id", "routes/quest.tsx"), // one quest: its brief, its entries and their vote, its results, its activity
+    route(":id/:tab", "routes/quest-tab-redirect.ts"), // the four tabs it had, each on to its section
+  ]),
+
+  ...prefix("values", [
+    index("routes/values.tsx"), // the values members propose and back
+    route(":id", "routes/value.tsx"), // one value, and staking on it
   ]),
 
   route("app/*", "routes/app-redirect.ts"), // the old /app addresses, on to the new ones

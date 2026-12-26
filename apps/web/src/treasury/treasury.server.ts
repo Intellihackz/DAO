@@ -346,6 +346,7 @@ export async function getTreasury(): Promise<Treasury> {
     safes,
     transfers,
     flows: monthlyFlows(transfers),
+    hasFlows: pages.every((page) => page.data !== undefined),
     streams: toStreams(transfers, { since: transfersSince, now: readAt }),
     transfersSince,
     errors,

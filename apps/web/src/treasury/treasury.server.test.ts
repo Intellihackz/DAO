@@ -140,7 +140,7 @@ describe("getTreasury: the DAO's two Safes, each part read on its own", () => {
     expect(JSON.parse(JSON.stringify(treasury))).toStrictEqual(treasury);
   });
 
-  it("asks the chain again after 5 minutes and the service after 30", async () => {
+  it("asks the chain again after 5 minutes and the service after an hour", async () => {
     const getTreasury = await freshGetTreasury();
     await getTreasury();
     await getTreasury();
@@ -232,6 +232,8 @@ describe("getTreasury: the DAO's two Safes, each part read on its own", () => {
       ["operations", "out", false],
       ["operations", "in", true],
     ]);
+    // one Safe's side alone would give wrong monthly figures
+    expect(treasury.hasFlows).toBe(false);
     expect(treasury.totalUsd).toBe(7328);
   });
 
@@ -299,6 +301,7 @@ describe("getTreasury: the DAO's two Safes, each part read on its own", () => {
     fetchMock.mockRejectedValue(new Error("network down"));
     const stale = await getTreasury();
     expect(stale.transfers).toHaveLength(2);
+    expect(stale.hasFlows).toBe(true);
     expect(stale.errors).toStrictEqual([
       "The Operations Safe’s recent transfers could not be refreshed, so they may be out of date.",
       "The Treasury Safe’s recent transfers could not be refreshed, so they may be out of date.",

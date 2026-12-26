@@ -25,6 +25,9 @@ const Q3 = `0x${"03".repeat(32)}`;
 
 type Position = { account: Address; label: string | null; quest: string };
 
+/** Positions the indexer returns at most, whatever limit it is asked for. */
+const PAGE = 100;
+
 /** The indexer at the network boundary: positions on quest entries, optionally one account's. */
 const indexer =
   (
@@ -34,10 +37,14 @@ const indexer =
   async (_query, variables) => {
     seen.push(variables);
     const where = variables.where as { account_id?: { _eq: string } }; // the document's only optional filter
+    const offset = Number(variables.offset);
     return {
       positions: positions
+        .map((p, i) => ({ ...p, id: `position-${i}` }))
         .filter((p) => !where.account_id || p.account === where.account_id._eq)
+        .slice(offset, offset + PAGE)
         .map((p) => ({
+          id: p.id,
           account_id: p.account,
           account: { label: p.label },
           term: { triple: { object_id: p.quest } },
@@ -72,6 +79,27 @@ describe("participationSuggestions", () => {
       exclude: B.toLowerCase() as Address,
     });
     expect(ranked.map((p) => p.account)).toEqual([A, C]);
+  });
+
+  it("counts the votes past the rows the indexer returns at once", async () => {
+    // A voted on Q1 long ago, and 250 stakes came after
+    const later = Array.from({ length: 250 }, () => ({
+      account: C,
+      label: null,
+      quest: Q3,
+    }));
+    const ranked = await participationSuggestions(
+      indexer([
+        { account: A, label: "alice.box", quest: Q2 },
+        ...later,
+        { account: A, label: "alice.box", quest: Q1 },
+      ]),
+      IDS,
+    );
+    expect(ranked).toEqual([
+      { account: A, label: "alice.box", quests: 2 },
+      { account: C, label: null, quests: 1 },
+    ]);
   });
 
   it("breaks ties by address", async () => {

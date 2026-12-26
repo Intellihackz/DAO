@@ -2,7 +2,8 @@
 
 Status: brainstorm, 2026-12-08. Follows the liquid democracy review of 2026-12-08. Related:
 [plan/delegate-phase.md](../plan/delegate-phase.md) ("Owners are not notified in v0.1"),
-ADRs 0004, 0012, 0015.
+ADRs 0004, 0012, 0015. The app's inbox (ADR 0179) tells these events too, with their rules in
+`packages/core/src/dao/inbox.ts`, which the bot can use as they are.
 
 ## Goal
 

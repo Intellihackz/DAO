@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { GraphqlRequest } from "../quests/schedule";
 import {
+  EndNotReachedError,
   readDelegateShares,
   readQuestSnapshot,
   signalQuestData,
@@ -154,7 +155,7 @@ describe("readQuestSnapshot: a quest at the last block of its end second (ADR 00
     const later = new Date((T0 + 5_000_000) * 1000).toISOString();
     await expect(
       readQuestSnapshot(deps(client), { id: id(7), endDate: later }, claims),
-    ).rejects.toThrow(/not reached/i);
+    ).rejects.toThrow(EndNotReachedError);
   });
 });
 

@@ -51,7 +51,7 @@ const at = (block: number) => BASE + BigInt(block);
 const quest = (n: number, block: number) => ({
   id: id(n),
   title: `Quest ${n}`,
-  status: "past",
+  stage: "ended" as const,
   endDate: endsAt(block),
 });
 const entry = (quest: number, name: string, n: number) => ({
@@ -154,7 +154,7 @@ describe('useDelegateSignals: the signal in "My delegates" (ADR 0021)', () => {
     const running = {
       id: id(7),
       title: "Open",
-      status: "ongoing",
+      stage: "live" as const,
       endDate: endsAt(900),
     };
     const { result } = render({ quests: [...many, running] });
@@ -198,7 +198,12 @@ describe('useDelegateSignals: the signal in "My delegates" (ADR 0021)', () => {
     expect(result.current.signals).toEqual({});
     const none = render({
       quests: [
-        { id: id(7), title: "Open", status: "ongoing", endDate: endsAt(900) },
+        {
+          id: id(7),
+          title: "Open",
+          stage: "live" as const,
+          endDate: endsAt(900),
+        },
       ],
     });
     expect(net.entryQueries).toHaveLength(0);

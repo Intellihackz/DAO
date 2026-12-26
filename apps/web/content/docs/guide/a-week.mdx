@@ -61,25 +61,23 @@ See [Proposing a quest](/docs/guide/proposals).
 
 <StatusTrack />
 
-| Status   | Meaning                         | What the Overview tab says                                                        |
-| -------- | ------------------------------- | --------------------------------------------------------------------------------- |
-| Proposal | No admin has scheduled it yet.  | "Proposal: not scheduled yet. Support it below."                                  |
-| Upcoming | Scheduled, start in the future. | "Scheduled: entries open when the quest starts." A countdown shows the time left. |
-| Live     | The session is running.         | "Live: entries are open."                                                         |
-| Ended    | The end has passed.             | "Ended: entries and voting are closed."                                           |
+| Status   | Meaning                         | What the quest's page shows first                                                           |
+| -------- | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| Proposed | No admin has scheduled it yet.  | "Should this be a next quest?", with what is staked FOR and AGAINST.                        |
+| Upcoming | Scheduled, start in the future. | "Entries open in", a countdown.                                                             |
+| Live     | The session is running.         | The entries, to vote on, then the results so far. "Submit an entry" stands under the title. |
+| Ended    | The end has passed.             | The results, then the entries as the members' votes ranked them.                            |
 
 <Accordions>
 <Accordion title="Where the app shows the week">
 
-While a quest is Live, the Overview tab adds a note on where the week stands.
+The panel of the quest's page shows its dates, how many days are left and, while the quest is Live, who may vote now.
 
 | Part of the week             | Note                                                          |
 | ---------------------------- | ------------------------------------------------------------- |
 | Before the delegation window | "Your vote. Delegates vote from" and the date and time in UTC |
 | During the delegation window | "Delegates vote until" and the date and time in UTC           |
 | Last day                     | "Last day: owners only."                                      |
-
-The Details tab shows the schedule as a progress bar: start day, duration, end day.
 
 </Accordion>
 </Accordions>
@@ -96,7 +94,7 @@ The last block of the chain at or before the end second. Later changes do not co
 </Step>
 <Step>
 
-### The Overview tab shows the results
+### The quest's page opens on the results
 
 The winners, their share of the reward, and how many members voted.
 
@@ -120,4 +118,4 @@ Some quests were scheduled with an older date format, before dates were stored a
 </Accordion>
 </Accordions>
 
-Sources: `spec/CONTEXT.md`, ADR 0002, ADR 0005, ADR 0008, ADR 0010, ADR 0076, `spec/plan/quest-delegation.md` ("Quest window"), `spec/plan/delegate-phase.md`, `spec/plan/resolution.md`, `packages/core/src/quests/schedule.ts`, `packages/core/src/delegation/delegation-window.ts`, `packages/core/src/delegation/quest-vote-enforcer.ts`, `contracts/src/QuestVoteEnforcer.sol`, `apps/web/src/routes/quest-overview.tsx`, `apps/web/src/quests/quest-phase-note.tsx`, `apps/web/src/routes/quest-details.tsx`, `apps/web/src/routes/schedule.tsx`.
+Sources: `spec/CONTEXT.md`, ADR 0002, ADR 0005, ADR 0008, ADR 0010, ADR 0076, `spec/plan/quest-delegation.md` ("Quest window"), `spec/plan/delegate-phase.md`, `spec/plan/resolution.md`, `packages/core/src/quests/schedule.ts`, `packages/core/src/delegation/delegation-window.ts`, `packages/core/src/delegation/quest-vote-enforcer.ts`, `contracts/src/QuestVoteEnforcer.sol`, `apps/web/src/quests/quest-page.tsx`, `apps/web/src/quests/quest-panel.tsx`, `apps/web/src/quests/quest-phase-note.tsx`, `apps/web/src/quests/schedule-quest.tsx`.

@@ -5,8 +5,18 @@ import { Logomark } from "@intuition-box/ui/brand";
 
 import { AuthButton } from "@/components/auth-button";
 import { DISCORD_URL } from "@/lib/constants";
+import { pageMeta } from "@/lib/page-meta";
 import { safeRedirectPath } from "@/lib/redirect";
 import { useAuth } from "@/lib/use-auth";
+
+import type { Route } from "./+types/login";
+
+export const meta: Route.MetaFunction = ({ matches }) =>
+  pageMeta(
+    "Sign in",
+    "Connect your wallet to propose, back and vote in the intuition.box DAO.",
+    matches,
+  );
 
 export default function Login() {
   const { authenticated } = useAuth();

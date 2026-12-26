@@ -6,12 +6,22 @@ export const ClaimPosition = {
   claimAgainst: "against",
 } as const;
 
+export type ClaimSide = (typeof ClaimPosition)[keyof typeof ClaimPosition];
+
 /**
  * Display currency. Intuition V2 stakes are denominated in TRUST (tTRUST on
  * testnet), see `INTUITION.currencySymbol`. There is no USD conversion: the old
  * ETH/$ toggle used the ETH price, which says nothing about TRUST.
  */
 export type SupportedCurrency = string;
+
+/** What the claims of a list have in common, said once above it. */
+export interface ClaimHint {
+  /** What each claim is about, "entry". */
+  noun: string;
+  /** What FOR and AGAINST say of it. */
+  stakes: string;
+}
 
 export interface VoteItem {
   /** triple term_id (FOR side) */

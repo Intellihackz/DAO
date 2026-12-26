@@ -57,6 +57,13 @@ The setup sequence (ADRs 0065, 0070) stays at the top of the page, in a card tit
 (`AccountSetup`, formerly `VotingAccountSetup`; renamed by the user on 2026-12-09). The diagram shows below it with
 the accounts not yet created drawn dashed, "Not set up"; each card fills as its step lands.
 
+"Not set up" is said of an account that doesn't exist, and of nothing else:
+
+- In a browser with no key, the voting account's card shows what it holds, with "Top up" and
+  "Withdraw": its wallet alone does both.
+- An account that couldn't be read says "Couldn't be read". Nor is the setup offered then, since a
+  wallet already set up would be asked to set up again.
+
 ## Done when
 
 - The cards and arrows render for a set-up wallet, a wallet not set up, a browser with no key and a

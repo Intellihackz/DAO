@@ -36,6 +36,8 @@ export interface Treasury {
   /** Both Safes' transfers, newest first, a transfer between them once. */
   transfers: Transfer[];
   flows: MonthlyFlow[];
+  /** Whether both Safes' transfers could be read, now or earlier: without one of them the flows are wrong. */
+  hasFlows: boolean;
   /** The payments made little by little by a Safe's module, per recipient. */
   streams: Stream[];
   /**

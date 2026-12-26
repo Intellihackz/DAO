@@ -1,4 +1,4 @@
-import { Suspense, use } from "react";
+import { Suspense, use, useRef } from "react";
 
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
@@ -12,6 +12,7 @@ import { RootProvider } from "fumadocs-ui/provider/react-router";
 
 import { mdxComponents } from "@/docs/mdx-components";
 import { docs, source } from "@/docs/source";
+import { useArrival } from "@/lib/use-arrival";
 
 import type { Route } from "./+types/docs-page";
 
@@ -63,11 +64,14 @@ function Content({
   if (!page) throw new Error(`Unknown docs page: ${path}`);
   const { toc } = use(page.load());
   const Mdx = page.body;
+  // the page comes after its frame, too late for the browser to find the section in a link
+  const body = useRef<HTMLDivElement>(null);
+  useArrival(body);
   return (
     <DocsPage toc={toc} tableOfContent={{ style: "clerk" }}>
       <DocsTitle>{title}</DocsTitle>
       {description && <DocsDescription>{description}</DocsDescription>}
-      <DocsBody>
+      <DocsBody ref={body}>
         <Mdx components={mdxComponents} />
       </DocsBody>
     </DocsPage>

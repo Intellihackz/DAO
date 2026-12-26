@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { questVoteEnforcerAbi } from "../delegation/quest-vote-enforcer";
 import { multivaultV2Abi } from "../intuition/abi";
+import { PAGE_SIZE, readAllPages } from "../intuition/pages";
 import { BEST_OF } from "./constants";
 import { MEMBERSHIP_WHERE } from "./membership";
 import type { GraphqlRequest, ScheduleTriple } from "./schedule";
@@ -331,15 +332,21 @@ export async function readQuest(
 }
 
 const QUEST_ENTRIES = /* GraphQL */ `
-  query QuestEntries($questId: String!, $before: timestamptz!, $limit: Int!) {
+  query QuestEntries(
+    $questId: String!
+    $before: timestamptz!
+    $limit: Int!
+    $offset: Int!
+  ) {
     triples(
       where: {
         object_id: { _eq: $questId }
         predicate: { label: { _eq: "${BEST_OF}" } }
         created_at: { _lte: $before }
       }
-      order_by: { created_at: asc }
+      order_by: [{ created_at: asc }, { term_id: asc }]
       limit: $limit
+      offset: $offset
     ) {
       term_id
       counter_term_id
@@ -361,7 +368,6 @@ const questEntriesData = z.object({
     }),
   ),
 });
-const ENTRIES_LIMIT = 1000;
 
 /** The quest's entries: "best of" triples created by `before` (an ISO time), with their counter-triples. */
 export async function readEntries(
@@ -370,13 +376,16 @@ export async function readEntries(
 ): Promise<
   Array<{ tripleId: Hex; counterId: Hex; entryId: Hex; label: string | null }>
 > {
-  const { triples } = questEntriesData.parse(
-    await request(QUEST_ENTRIES, { questId, before, limit: ENTRIES_LIMIT }),
+  const triples = await readAllPages(
+    request,
+    QUEST_ENTRIES,
+    { questId, before },
+    {
+      size: PAGE_SIZE.triples,
+      parse: (data) => questEntriesData.parse(data).triples,
+      keyOf: (triple) => triple.term_id,
+    },
   );
-  if (triples.length === ENTRIES_LIMIT)
-    throw new Error(
-      `The quest has ${ENTRIES_LIMIT} entries or more: paginate the read`,
-    );
   return triples.flatMap((t) =>
     t.subject
       ? [
@@ -393,8 +402,17 @@ export async function readEntries(
 }
 
 const MEMBERSHIP_CLAIMS = /* GraphQL */ `
-  query MembershipClaims($where: triples_bool_exp!, $limit: Int!) {
-    triples(where: $where, limit: $limit) {
+  query MembershipClaims(
+    $where: triples_bool_exp!
+    $limit: Int!
+    $offset: Int!
+  ) {
+    triples(
+      where: $where
+      order_by: [{ term_id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
       term_id
       subject {
         data
@@ -410,22 +428,21 @@ const membershipClaimsData = z.object({
     }),
   ),
 });
-const CLAIMS_LIMIT = 1000;
 
 /** Every membership claim (account atoms only), whoever backs it: `readAdminBacking` tells which count. */
 export async function readMembershipClaims(
   request: GraphqlRequest,
 ): Promise<Array<{ termId: Hex; account: Address }>> {
-  const { triples } = membershipClaimsData.parse(
-    await request(MEMBERSHIP_CLAIMS, {
-      where: MEMBERSHIP_WHERE,
-      limit: CLAIMS_LIMIT,
-    }),
+  const triples = await readAllPages(
+    request,
+    MEMBERSHIP_CLAIMS,
+    { where: MEMBERSHIP_WHERE },
+    {
+      size: PAGE_SIZE.triples,
+      parse: (data) => membershipClaimsData.parse(data).triples,
+      keyOf: (triple) => triple.term_id,
+    },
   );
-  if (triples.length === CLAIMS_LIMIT)
-    throw new Error(
-      `${CLAIMS_LIMIT} membership claims or more: paginate the read`,
-    );
   return triples.flatMap((t) =>
     t.subject?.data && isAddress(t.subject.data)
       ? // the zod regex above admits only 32-byte hex, so the cast is safe

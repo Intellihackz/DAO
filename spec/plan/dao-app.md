@@ -215,6 +215,11 @@ are in `apps/web/src/voting/`, and the quest vote uses them too):
 The members' vote counts stakes made by the members themselves: D8 still holds, a delegate
 cannot vote on a value for someone. Budget lines keep their plain list for now.
 
+Since 2026-12-23 the values and the budget lines are rows of the view the quests are on
+([ADR 0144](../adr/0144-values-and-budget-lines-are-rows-of-the-view-each-with-a-page.md)). A
+value's row shows both readings at once, and the switcher is in "Stake on several"
+(`apps/web/src/voting/stake-from-perspective.tsx`, which replaces `claim-vote.tsx`).
+
 ### D20. "Get started" tells the DAO's story, then the quest's
 
 Asked on 2026-12-14: the onboarding presents the whole vision, although only the quests are
@@ -320,9 +325,11 @@ Run on 2026-12-12, on the uncommitted working tree of `feat/dao`.
 
 ## D22. Navigation and home
 
-- **The sidebar groups pages by purpose**: Overview (Home, Activity), Vote (Quests, Proposals,
-  Values), People (Members, Delegations), Money (Treasury, then Budget), and Admin (Schedule a
-  quest) for admins only. No "The DAO" group: the whole app is the DAO.
+- **The sidebar groups pages by purpose**: Overview (Home, Activity), Vote (Quests, Values),
+  People (Members, Delegations) and Money (Treasury, then Budget). No "The DAO" group: the whole app
+  is the DAO. Proposals left the Vote group on 2026-12-22, as they are the first stage of the quests
+  now (brainstorm, phase 4). The Admin group left on 2026-12-23, as a quest is scheduled on its own
+  page (ADR 0171).
 - **Get started and Docs are calls to action** at the foot: Get started tinted, Docs outlined
   with an arrow, as it leaves the app's shell.
 - **Your profile is a card pinned at the bottom**: your face, Intuition name and short address

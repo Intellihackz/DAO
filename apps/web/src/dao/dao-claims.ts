@@ -37,17 +37,13 @@ export function useDaoClaims(kind: DaoClaimKind, userAddress?: string) {
       limit: 250, // the indexer returns at most 250 rows
       orderBy: QUEST_TRIPLES_ORDER_BY,
     },
-    { live: true },
+    { live: true, isOwn: !!userAddress },
   );
 }
 
 /** The members' vote on the claims of one kind, one member one vote. */
 export function useDaoStandings(kind: DaoClaimKind) {
-  const standings = useClaimStandings(
-    ["dao-standings", kind],
-    daoClaimsWhere(kind),
-  );
-  return { ...standings, memberCount: standings.members.length };
+  return useClaimStandings(["dao-standings", kind], daoClaimsWhere(kind));
 }
 
 /** Existing atom for a label, or a newly pinned Thing to create. */
@@ -95,7 +91,7 @@ export function useProposeClaim(kind: DaoClaimKind) {
       const created = res.created.includes(tripleId);
       let hash: Hex | undefined = res.hash ?? atoms.hash;
       if (!created && stake > 0n) hash = (await deposit(tripleId, stake)).hash;
-      return { tripleId, created, hash };
+      return { itemId, tripleId, created, hash };
     },
     [kind, ensureAtoms, ensureTriples, deposit],
   );

@@ -95,7 +95,7 @@ export function MultiVaultPermissionDialog({
   const busy = state.kind === "busy";
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>MultiVault permission</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed text-muted">

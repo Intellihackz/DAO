@@ -1,6 +1,7 @@
 import type { Address } from "viem";
 import { describe, expect, it } from "vitest";
 
+import type { Stage } from "../dao/stage";
 import {
   delegateSignals,
   lastEndedQuests,
@@ -212,21 +213,21 @@ describe("delegateSignals: the signal on a delegate at the quests snapshots (ADR
 });
 
 describe("lastEndedQuests", () => {
-  const q = (id: string, status: string, endDate: string) => ({
+  const q = (id: string, stage: Stage, endDate: string) => ({
     id,
     title: id,
-    status,
+    stage,
     endDate,
   });
   it("keeps the 5 newest ended quests", () => {
     const all = [
-      q("a", "past", "2026-01-10"),
-      q("b", "ongoing", "2026-12-30"),
-      q("c", "past", "2026-03-01"),
-      q("d", "past", "2026-02-01"),
-      q("e", "past", "2026-04-01"),
-      q("f", "past", "2026-05-01"),
-      q("g", "past", "2026-06-01"),
+      q("a", "ended", "2026-01-10"),
+      q("b", "live", "2026-12-30"),
+      q("c", "ended", "2026-03-01"),
+      q("d", "ended", "2026-02-01"),
+      q("e", "ended", "2026-04-01"),
+      q("f", "ended", "2026-05-01"),
+      q("g", "ended", "2026-06-01"),
       q("h", "upcoming", ""),
     ];
     expect(lastEndedQuests(all).map((x) => x.id)).toEqual([

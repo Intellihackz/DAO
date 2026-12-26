@@ -14,6 +14,12 @@ _Avoid_: platform, Quest (as the app's name).
 budget, treasury.
 _Avoid_: module, section, initiative (in the app's words).
 
+**Stage**: where something members decide stands, proposed, upcoming, live or ended, in the same
+words for every content type. A proposal is a quest in its first stage. A membership goes from
+proposed, shown as Nominated, to live, a member. A value and a budget line stay proposed, since
+nothing decides on them yet.
+_Avoid_: status, phase.
+
 **Value**: something intuition.box stands for, as the claim `(value, is value of, intuition.box)`
 that anyone proposes and stakes FOR or AGAINST.
 _Avoid_: principle, rule.
@@ -103,6 +109,12 @@ _Avoid_: reputation, activity score, karma.
 entries, weighing 1 whatever the amounts.
 _Avoid_: ballot, points, vote weight.
 
+**Members' vote**: what the members' stakes say of a list of claims, one member one vote. Each
+member's stakes on the list weigh 1 in all, whatever the amounts, and a claim gets the part of a
+vote it holds on average. It picks the quest winners, and stands beside everyone's stakes on the
+values.
+_Avoid_: members' ranking, members' support.
+
 **Voting account**: the smart account a wallet owns and funds with the TRUST it budgets for its
 delegates; it deposits in the wallet's name, so positions and identity stay on the wallet, and
 cannot withdraw them. Owners vote directly from the wallet (ADR 0012).
@@ -172,3 +184,47 @@ _Avoid_: bet, forecast.
 
 **Community signal**: the standings from every wallet's voice at the end of the session.
 _Avoid_: popular vote.
+
+## The app
+
+**Composer**: the one dialog that creates something for the DAO, a quest proposal, a nomination
+or an entry. New proposal, the `C` key or a `?new=` link opens it over the current page
+(spec/brainstorm/dao-and-content-types.md).
+_Avoid_: form, modal, editor.
+
+**Draft**: what was typed in the composer and not published yet, kept in this browser so closing
+the composer, or the tab, loses nothing. It is never on the graph, so a proposal is not a draft.
+_Avoid_: unsaved changes, local copy.
+
+**View**: the one way the app lists things, in groups, as a list, a board or cards, with the same
+controls above it. A page may draw them in its place, as the graph of the delegations. Its search, filters,
+groups and order are kept in the page's address, so a link shares it (ADR 0180).
+_Avoid_: table, grid, feed.
+
+**Group**: what a view puts together under one bar, which folds. A stage, a day, a month, a person, or how
+recent it is (ADR 0180).
+_Avoid_: section, category.
+
+**Peek**: a quick look at an item without leaving its view, its page in a panel beside the list. Space opens
+it, and `J` and `K` move it from one item to the next (ADR 0173).
+_Avoid_: preview, drawer, side panel.
+
+**Activity**: what people did to the things members decide, read from the graph, newest first. A line
+is one action, of a person or of a delegate for the owners it carries. The end of a quest is a line
+too, with the entries that won it (ADR 0172). The visitor's own is their **History**, a tab of their
+profile (ADR 0170).
+_Avoid_: log, timeline.
+
+**Inbox**: what happened to what is the visitor's: the quests they vote on, the votes cast for them, the
+voices they were given, what they proposed or backed, their membership. It is one line per item, with the
+last thing that happened and what they can still do, the newest first. What they have read is kept in
+their browser (ADR 0179).
+_Avoid_: notifications, alerts, feed.
+
+**Command menu**: the dialog ⌘K (Ctrl K) or Search opens, to go to a page, create something in the
+composer or find a quest.
+_Avoid_: search bar, spotlight.
+
+**Shortcut**: a key, or `G` and then a letter, that does what a button or a link does. `?` lists them
+all. The ones that are a letter or a sign alone, the **single keys**, can be turned off there (ADR 0177).
+_Avoid_: hotkey, key binding.

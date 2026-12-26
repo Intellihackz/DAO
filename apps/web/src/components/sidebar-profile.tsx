@@ -21,7 +21,7 @@ export interface SidebarProfileProps {
  */
 export function SidebarProfile({ current, onNavigate }: SidebarProfileProps) {
   const { address } = useAuth();
-  const { nameOf } = useAccountNames([address]);
+  const { nameOf, imageOf } = useAccountNames([address]);
   const name = address ? nameOf(address) : null;
   const named = !!address && name !== shortAddress(address);
 
@@ -40,7 +40,7 @@ export function SidebarProfile({ current, onNavigate }: SidebarProfileProps) {
       className="gap-3 border border-edge bg-surface group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0"
     >
       {address ? (
-        <AccountAvatar address={address} />
+        <AccountAvatar address={address} image={imageOf(address)} />
       ) : (
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-muted">
           <CircleUserRound aria-hidden className="size-5" />
@@ -48,11 +48,11 @@ export function SidebarProfile({ current, onNavigate }: SidebarProfileProps) {
       )}
       <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
         <span
-          className={`truncate font-medium text-contrast ${address && !named ? "font-mono text-sm" : ""}`}
+          className={`truncate font-medium ${address && !named ? "font-mono text-sm" : ""}`}
         >
           {name ?? "Your profile"}
         </span>
-        <span className="truncate text-xs text-muted">
+        <span className="truncate text-xs text-muted group-data-active/menu-button:text-white">
           {address
             ? named
               ? shortAddress(address)
@@ -62,7 +62,7 @@ export function SidebarProfile({ current, onNavigate }: SidebarProfileProps) {
       </span>
       <ChevronRight
         aria-hidden
-        className="size-4 shrink-0 text-subtle group-data-[collapsible=icon]:hidden"
+        className="size-4 shrink-0 text-subtle group-data-active/menu-button:text-white group-data-[collapsible=icon]:hidden"
       />
     </SidebarMenuButton>
   );

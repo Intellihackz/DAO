@@ -1,86 +1,93 @@
-import { useState, type FormEvent } from "react";
-
 import {
   BEST_OF,
   QUEST_COLLECTION,
 } from "@intuition-box/core/quests/constants";
-import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@waveso/ui/input";
 import { Textarea } from "@waveso/ui/textarea";
-import type { Hex } from "viem";
 
-import { Field, SubmitButton, TX_NOTE, TxError } from "@/components/forms";
-import { useTxAction } from "@/components/use-tx-action";
-import { refreshAfterTx } from "@/intuition/indexer";
+import type { Published } from "@/components/composer-context";
+import {
+  updateDraft,
+  useComposerDraft,
+  type DraftField,
+} from "@/components/composer-draft";
+import { ComposerForm } from "@/components/composer-form";
+import { Field } from "@/components/forms";
 import { isHttpUrl } from "@/lib/is-http-url";
 import { useQuestWrites } from "@/quests/ontology";
 
-export interface ProposeQuestFormProps {
-  /** The quest is on the graph: where to take the person next. */
-  onPublished: (id: Hex) => void;
-}
+/** The draft's fields a quest proposal fills. */
+const FIELDS: DraftField[] = ["title", "description", "brief", "cover"];
+
+const LINK_ERROR = "Enter a full link, starting with https://";
 
 /**
  * Anyone proposes a quest: a URL atom pointing to the brief, claimed as
- * (quest, "best of", "Intuition.box Quest"). Members then vote on proposals,
+ * (quest, "best of", "Intuition.box Quest"). Members then back proposals,
  * and admins schedule the next one. Shown in the composer.
  */
-export function ProposeQuestForm({ onPublished }: ProposeQuestFormProps) {
+export function ProposeQuestForm() {
   const { proposeQuest, lastHash } = useQuestWrites();
-  const queryClient = useQueryClient();
-  const { state, run, authenticated } = useTxAction();
+  const draft = useComposerDraft();
+  const name = draft.title ?? "";
+  const description = draft.description ?? "";
+  const url = draft.brief ?? "";
+  const image = draft.cover ?? "";
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [url, setUrl] = useState("");
-  const [image, setImage] = useState("");
-
-  const urlError =
-    url && !isHttpUrl(url) ? "Enter a full link, starting with https://" : "";
-  const imageError =
-    image && !isHttpUrl(image)
-      ? "Enter a full link, starting with https://"
-      : "";
+  const urlError = url && !isHttpUrl(url) ? LINK_ERROR : "";
+  const imageError = image && !isHttpUrl(image) ? LINK_ERROR : "";
   const valid =
     name.trim().length > 2 &&
     description.trim().length > 10 &&
     isHttpUrl(url) &&
     !imageError;
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!valid) return;
-    void run(async () => {
-      const id = await proposeQuest({
-        name: name.trim(),
-        description: description.trim(),
-        url: url.trim(),
-        image: image.trim() || undefined,
-      });
-      // open the quest once the graph has it (the button stays busy meanwhile)
-      await refreshAfterTx(queryClient, [lastHash()]);
-      onPublished(id);
+  const publish = async (): Promise<Published> => {
+    const title = name.trim();
+    const id = await proposeQuest({
+      name: title,
+      description: description.trim(),
+      url: url.trim(),
+      image: image.trim() || undefined,
     });
+    return {
+      title: "Quest proposed",
+      description: title,
+      href: `/quests/${id}`,
+      action: "Open the quest",
+      hashes: [lastHash()],
+    };
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <ComposerForm
+      valid={valid}
+      fields={FIELDS}
+      publish={publish}
+      submitLabel="Publish the proposal"
+      claim={{
+        subject: name.trim() || "quest",
+        subjectIsKind: !name.trim(),
+        predicate: BEST_OF,
+        object: QUEST_COLLECTION,
+      }}
+      plan="Published in up to two wallet transactions, one for the quest and one for the claim."
+    >
       <p className="text-sm leading-relaxed text-muted">
         One quest runs every week, with $250 for three winners. Write the brief
         somewhere public (a GitHub issue, a Discord post, a doc), then add it
-        here. Members vote on the proposals, and the most supported ones are
-        scheduled next.
+        here. The most supported proposals are scheduled next.
       </p>
 
       <Field
         id="q-name"
         label="Quest title"
-        hint="Short and specific, e.g. “Give actionable feedback”."
+        hint="Short and specific, such as “Give actionable feedback”."
       >
         <Input
           id="q-name"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => updateDraft({ title: e.target.value })}
           maxLength={80}
           required
         />
@@ -89,13 +96,13 @@ export function ProposeQuestForm({ onPublished }: ProposeQuestFormProps) {
       <Field
         id="q-desc"
         label="What to do"
-        hint="One or two sentences: the task, the deliverable, and why it helps the DAO."
+        hint="One or two sentences on the task, the deliverable and why it helps the DAO."
       >
         <Textarea
           rows={4}
           id="q-desc"
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e) => updateDraft({ description: e.target.value })}
           maxLength={600}
           required
         />
@@ -106,7 +113,7 @@ export function ProposeQuestForm({ onPublished }: ProposeQuestFormProps) {
         label="Brief"
         hint={
           urlError ||
-          "Link to the full brief: rules, deliverable, how entries are judged."
+          "The full brief, with the rules, the deliverable and how entries are judged."
         }
       >
         <Input
@@ -115,7 +122,7 @@ export function ProposeQuestForm({ onPublished }: ProposeQuestFormProps) {
           inputMode="url"
           placeholder="https://"
           value={url}
-          onChange={(e) => setUrl(e.target.value)}
+          onChange={(e) => updateDraft({ brief: e.target.value })}
           aria-invalid={!!urlError}
           required
         />
@@ -132,28 +139,10 @@ export function ProposeQuestForm({ onPublished }: ProposeQuestFormProps) {
           inputMode="url"
           placeholder="https://"
           value={image}
-          onChange={(e) => setImage(e.target.value)}
+          onChange={(e) => updateDraft({ cover: e.target.value })}
           aria-invalid={!!imageError}
         />
       </Field>
-
-      <div className="rounded-lg border border-edge bg-foundation p-4 text-sm text-muted">
-        <p className="font-medium text-contrast">What gets published</p>
-        <p className="mt-1 font-mono text-xs leading-relaxed text-muted">
-          ({name.trim() || "your quest"}, {BEST_OF}, {QUEST_COLLECTION})
-        </p>
-        <p className="mt-2 text-xs leading-relaxed text-muted">{TX_NOTE}</p>
-      </div>
-
-      {state.kind === "error" && <TxError message={state.message} />}
-
-      <SubmitButton
-        busy={state.kind === "busy"}
-        authenticated={authenticated}
-        disabled={authenticated && !valid}
-      >
-        Publish the proposal
-      </SubmitButton>
-    </form>
+    </ComposerForm>
   );
 }

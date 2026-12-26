@@ -31,15 +31,16 @@ Everything is a claim on [Intuition](https://intuition.systems), with one predic
   its brief, the entry's URL is the deliverable.
 - **Winner split:** only members' votes count, and each member's stakes on a quest's entries
   weigh 100% in total, whatever the amounts (AGAINST subtracts). The top 3 entries share
-  the reward in proportion to these scores. The vote page has a perspective dropdown
+  the reward in proportion to these scores. A quest's entries have a perspective dropdown
   (Global, Intuition.box members, My current vote) that re-sorts the list, swaps its
   figures and pre-fills the sliders with that perspective's votes: a starting point the
   visitor adjusts and submits as their own vote.
   Code: `apps/web/src/quests/standings.ts`.
 - Schedule and reward claims count only when a wallet in `VITE_QUEST_ADMINS` made them.
   A quest without one is a proposal.
-- Pages: the composer (`?new=quest` on any page, anyone), `/proposals` (vote on proposals),
-  `/quests/:id` (brief, entry form while live, votes), `/schedule` (admins).
+- Pages: the composer (`?new=quest` on any page, anyone), `/quests` (every quest by stage, the
+  proposals to support among them),
+  `/quests/:id` (brief, entry form while live, votes, and the scheduling of a proposal by an admin).
 
 Test data: `cd packages/core && bun --env-file=../../apps/web/.env scripts/seed-testnet.ts` seeds testnet
 from ten OWS wallets (see the script header).

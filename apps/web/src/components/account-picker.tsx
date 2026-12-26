@@ -221,9 +221,7 @@ export function AccountPicker({
     onChange(address);
   };
 
-  const loading = searching
-    ? search.isFetching && !search.data
-    : active.isLoading;
+  const loading = searching ? search.isLoading : active.isLoading;
 
   return (
     <Combobox

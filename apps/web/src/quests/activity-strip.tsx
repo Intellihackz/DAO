@@ -6,10 +6,8 @@ import {
   type SessionAxis,
 } from "@intuition-box/core/quests/session-axis";
 
-import { useTimeBrush } from "./use-time-brush";
+import { hourOnNarrow, PLOT_SIDES, useTimeBrush } from "./use-time-brush";
 
-/** The plot's side margins: those of the share chart below it (ShareTimelineChart), so the two time axes line up. */
-const SIDE = { left: 40, right: 14 };
 const LANE = 40;
 /** Events closer than this part of the width are drawn as one dot, with their count. */
 const MERGE = 0.016;
@@ -148,7 +146,7 @@ export function ActivityStrip({
   return (
     <div
       className="mt-8"
-      style={{ paddingLeft: SIDE.left, paddingRight: SIDE.right }}
+      style={{ paddingLeft: PLOT_SIDES.left, paddingRight: PLOT_SIDES.right }}
       aria-hidden
     >
       <div
@@ -236,7 +234,7 @@ export function ActivityStrip({
                   onMouseLeave={() => setActive((a) => (a === id ? null : a))}
                 >
                   <span
-                    className="flex items-center justify-center rounded-full font-mono text-xs font-semibold text-white tabular-nums ring-2 ring-surface"
+                    className="flex items-center justify-center rounded-full font-mono text-xs font-semibold text-white tabular-nums ring-2 ring-foundation"
                     style={{
                       width: `calc(100% - ${2 * (Math.max(r, 9) - r)}px)`,
                       height: 2 * r,
@@ -276,7 +274,7 @@ export function ActivityStrip({
           ? grid.map((t) => (
               <span
                 key={t}
-                className={`absolute whitespace-nowrap ${t === t0 ? "" : "-translate-x-1/2"} ${startsDay(t) ? "text-muted" : "font-mono text-subtle tabular-nums"}`}
+                className={`absolute whitespace-nowrap ${hourOnNarrow(t, axis)} ${t === t0 ? "" : "-translate-x-1/2"} ${startsDay(t) ? "text-muted" : "font-mono text-subtle tabular-nums"}`}
                 style={{ left: pct(t) }}
               >
                 {startsDay(t) ? dayLabel(t) : hourLabel(t)}

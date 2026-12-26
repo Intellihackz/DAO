@@ -47,3 +47,14 @@ export function pageMeta(
     { name: "twitter:description", content: description },
   ];
 }
+
+/**
+ * The same for an item's page, without the title: the page names the item once
+ * it is read (`PageTitle`). `kind` is what a link preview says, "Quest".
+ */
+export const itemMeta = (
+  kind: string,
+  description: string,
+  matches: Parameters<typeof pageMeta>[2],
+): MetaDescriptor[] =>
+  pageMeta(kind, description, matches).filter((tag) => !("title" in tag));

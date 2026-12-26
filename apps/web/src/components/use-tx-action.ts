@@ -1,5 +1,8 @@
 import { useState } from "react";
 
+import { walletFailure } from "@intuition-box/core/delegation/wallet-errors";
+import { INTUITION } from "@intuition-box/core/intuition/network";
+
 import { useAuth } from "@/lib/use-auth";
 
 export type TxState =
@@ -7,6 +10,20 @@ export type TxState =
   | { kind: "busy" }
   | { kind: "done" }
   | { kind: "error"; message: string };
+
+/**
+ * The sentence a failed action shows: a cause the person can fix when the
+ * wallet has one, else the error's own first line.
+ */
+export function txErrorMessage(err: unknown): string {
+  const cause = walletFailure(err, INTUITION.chain);
+  if (cause) return cause;
+  const raw = err instanceof Error ? err.message : String(err);
+  // wallet rejections are long and noisy
+  return /user (rejected|denied)/i.test(raw)
+    ? "You cancelled the transaction in your wallet."
+    : raw.split("\n")[0];
+}
 
 /**
  * Runs an on-chain action with a busy / done / error state. Asks to connect a
@@ -27,12 +44,7 @@ export function useTxAction() {
       setState({ kind: "done" });
     } catch (err) {
       console.error(err);
-      const raw = err instanceof Error ? err.message : String(err);
-      // wallet rejections are long and noisy: keep the first line
-      const message = /user (rejected|denied)/i.test(raw)
-        ? "You cancelled the transaction in your wallet."
-        : raw.split("\n")[0];
-      setState({ kind: "error", message });
+      setState({ kind: "error", message: txErrorMessage(err) });
     }
   };
 

@@ -54,7 +54,7 @@ A vote is a deposit.
 | FOR an entry     | The entry's triple.                 |
 | AGAINST an entry | Its counter-triple (`counterIdOf`). |
 
-The vote page sends one `depositBatch` for the whole split, and `redeemBatch` to take stakes back. How votes are counted is in [How it works](/docs/how-it-works).
+The vote form sends one `depositBatch` for the whole split, and `redeemBatch` to take stakes back. How votes are counted is in [How it works](/docs/how-it-works).
 
 ## Pinning
 
@@ -103,11 +103,11 @@ It sends the Thing to the Intuition pin API with `INTUITION_PIN_API_KEY` and ret
 
 `useQuestWrites()` in `apps/web/src/quests/ontology.ts` builds the claims of the ontology on top of the hook.
 
-| Function                           | Who    | Claim                                                                                         |
-| ---------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `proposeQuest(quest)`              | Anyone | Pins the quest and creates `(quest, best of, Intuition.box Quest)`.                           |
-| `submitEntry(questId, entry)`      | Anyone | Pins the entry and creates `(entry, best of, quest)`.                                         |
-| `scheduleQuest(questId, schedule)` | Admins | Creates the schedule and reward claims. See [Operating a quest week](/docs/developers/admin). |
+| Function                           | Who    | Claim                                                                                                                  |
+| ---------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `proposeQuest(quest)`              | Anyone | Pins the quest and creates `(quest, best of, Intuition.box Quest)`.                                                    |
+| `submitEntry(questId, entry)`      | Anyone | Pins the entry and creates `(entry, best of, quest)`.                                                                  |
+| `scheduleQuest(questId, schedule)` | Admins | Creates the schedule claims, and the reward's unless it is null. See [Operating a quest week](/docs/developers/admin). |
 
 - **Members.** `useNominate()` in `apps/web/src/members/members.ts` creates `(account, is member of, intuition.box)` with a FOR stake, or adds a stake when the claim exists.
 - **Labels.** Predicates and the collection are found by label (`BEST_OF`, `QUEST_COLLECTION` and `META` in `packages/core/src/quests/constants.ts`). If a label has no atom yet, the write pins it and creates it in the same `createAtoms` transaction as the rest.

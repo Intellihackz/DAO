@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
 import {
   CLAIM_DESCRIPTION_MAX,
@@ -10,31 +10,49 @@ import {
   type DaoClaimKind,
 } from "@intuition-box/core/dao/claims";
 import { INTUITION } from "@intuition-box/core/intuition/network";
-import { Triple } from "@intuition-box/ui/triple";
-import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@waveso/ui/input";
 import { Textarea } from "@waveso/ui/textarea";
-import { formatEther, parseEther } from "viem";
+import { formatEther } from "viem";
 
-import { Field, SubmitButton, TxError } from "@/components/forms";
-import { useTxAction } from "@/components/use-tx-action";
-import { refreshAfterTx } from "@/intuition/indexer";
+import { parseAmount } from "@/components/amount";
+import { AmountInput } from "@/components/amount-input";
+import type { Published } from "@/components/composer-context";
+import {
+  updateDraft,
+  useComposerDraft,
+  type DraftField,
+} from "@/components/composer-draft";
+import { ComposerForm } from "@/components/composer-form";
+import { Field } from "@/components/forms";
 import { useProtocolConfig } from "@/intuition/multivault";
 
+import { claimHref } from "./claim-words";
 import { useProposeClaim } from "./dao-claims";
 
-/** Parses a TRUST amount; null when invalid. */
-const toWei = (v: string) => {
-  try {
-    return v.trim() ? parseEther(v.trim()) : null;
-  } catch {
-    return null;
-  }
-};
+/** The draft's fields of each kind, which no other type fills. */
+const FIELDS = {
+  value: {
+    name: "valueName",
+    description: "valueDescription",
+    stake: "valueStake",
+  },
+  budgetLine: {
+    name: "lineName",
+    description: "lineDescription",
+    stake: "lineStake",
+  },
+} as const satisfies Record<
+  DaoClaimKind,
+  Record<"name" | "description" | "stake", DraftField>
+>;
+
+/** The FOR stake a proposal starts with. */
+const DEFAULT_STAKE = "0.01";
+
 const fmt = (wei: bigint) =>
   `${Number(formatEther(wei)).toLocaleString(undefined, { maximumFractionDigits: 6 })} ${INTUITION.currencySymbol}`;
 
-/** The words of each form: what it asks, and an example of a good answer. */
+/** The words of each form: what it asks, an example of a good answer, and what the notice says after. */
 const WORDS: Record<
   DaoClaimKind,
   {
@@ -42,9 +60,8 @@ const WORDS: Record<
     namePlaceholder: string;
     descriptionHint: string;
     descriptionPlaceholder: string;
-    submit: string;
-    done: string;
-    page: string;
+    proposed: string;
+    action: string;
   }
 > = {
   value: {
@@ -54,9 +71,8 @@ const WORDS: Record<
       "What it means for intuition.box, and what it changes in how we work.",
     descriptionPlaceholder:
       "We publish what we decide and what we spend, so anyone can check it and build on it.",
-    submit: "Propose and stake",
-    done: "Proposed",
-    page: "values page",
+    proposed: "Value proposed",
+    action: "Open the value",
   },
   budgetLine: {
     nameLabel: "Budget line",
@@ -65,85 +81,77 @@ const WORDS: Record<
       "What the money pays for, and who would be paid. The amount comes from the support each line gets.",
     descriptionPlaceholder:
       "Meetups and workshops run by members, paid on a report of what happened.",
-    submit: "Propose and stake",
-    done: "Proposed",
-    page: "budget page",
+    proposed: "Budget line proposed",
+    action: "Open the budget line",
   },
 };
+
+export interface ProposeClaimFormProps {
+  kind: DaoClaimKind;
+}
 
 /**
  * Propose a value or a budget line: publishes (item, predicate, intuition.box)
  * and stakes FOR on it. Shown in the composer.
  */
-export function ProposeClaimForm({ kind }: { kind: DaoClaimKind }) {
+export function ProposeClaimForm({ kind }: ProposeClaimFormProps) {
   const words = WORDS[kind];
+  const { noun, predicates } = DAO_CLAIMS[kind];
   const propose = useProposeClaim(kind);
-  const queryClient = useQueryClient();
   const { data: config } = useProtocolConfig();
-  const { state, run, authenticated } = useTxAction();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [amount, setAmount] = useState("0.01");
-  // errors show once a field was left or the form was sent, not while typing the first letter
-  const [touched, setTouched] = useState(false);
-  const [done, setDone] = useState<{
-    name: string;
-    created: boolean;
-    stake: bigint;
-  } | null>(null);
-  const [syncing, setSyncing] = useState(false);
+  const draft = useComposerDraft();
+  const fields = FIELDS[kind];
+  const name = draft[fields.name] ?? "";
+  const description = draft[fields.description] ?? "";
+  const amount = draft[fields.stake] ?? DEFAULT_STAKE;
+  // a field's error shows once it was left, not while typing the first letter
+  const [left, setLeft] = useState({ name: false, description: false });
 
   const nameError = claimNameError(name);
   const descriptionError = claimDescriptionError(description);
-  const stake = toWei(amount);
+  const { wei: stake, problem } = parseAmount(amount);
   const minDeposit = config?.minDeposit ?? 0n;
   const stakeError =
-    stake === null
-      ? "Enter an amount."
-      : stake < minDeposit
-        ? `At least ${fmt(minDeposit)}.`
-        : "";
-  const valid =
-    !nameError && !descriptionError && !stakeError && stake !== null;
+    problem || (stake < minDeposit ? `At least ${fmt(minDeposit)}.` : "");
+  const valid = !nameError && !descriptionError && !stakeError;
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setTouched(true);
-    if (!valid) return;
-    void run(async () => {
-      const res = await propose({ name, description }, stake);
-      setDone({ name: name.trim(), created: res.created, stake });
-      setName("");
-      setDescription("");
-      setTouched(false);
-      setSyncing(true);
-      try {
-        await refreshAfterTx(queryClient, [res.hash]);
-      } finally {
-        setSyncing(false);
-      }
-    });
+  const publish = async (): Promise<Published> => {
+    const res = await propose({ name, description }, stake);
+    // the next one starts with no error
+    setLeft({ name: false, description: false });
+    return {
+      title: res.created ? words.proposed : "Stake added",
+      description: `${name.trim()}, ${fmt(stake)} FOR`,
+      href: claimHref(kind, res.itemId),
+      action: words.action,
+      hashes: [res.hash],
+    };
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <ComposerForm
+      valid={valid}
+      // the stake stays, for the next one of its kind
+      fields={[fields.name, fields.description]}
+      publish={publish}
+      submitLabel="Propose and stake"
+      claim={{
+        subject: name.trim() || noun,
+        subjectIsKind: !name.trim(),
+        predicate: predicates[0],
+        object: DAO_LABEL,
+      }}
+      plan={`Stakes ${stakeError ? "your amount" : fmt(stake)} FOR on this claim, in up to two wallet transactions, one for the ${noun} and one for the claim.`}
+    >
       <p className="text-sm leading-relaxed text-muted">
-        Publishes{" "}
-        <Triple
-          subject={DAO_CLAIMS[kind].noun}
-          predicate={DAO_CLAIMS[kind].predicates[0]}
-          object={DAO_LABEL}
-          subjectIsKind
-        />{" "}
-        and stakes FOR on it. Anyone can then stake FOR or AGAINST it. If the
-        same {DAO_CLAIMS[kind].noun} was already proposed with the same words,
-        your stake is added to it.
+        Anyone can then stake FOR or AGAINST it. If the same {noun} was already
+        proposed with the same words, your stake is added to it.
       </p>
       <Field
         id={`${kind}-name`}
         label={words.nameLabel}
         hint={
-          (touched && nameError) ||
+          (left.name && nameError) ||
           `A few words, at most ${CLAIM_NAME_MAX} characters.`
         }
       >
@@ -152,18 +160,15 @@ export function ProposeClaimForm({ kind }: { kind: DaoClaimKind }) {
           value={name}
           maxLength={CLAIM_NAME_MAX}
           placeholder={words.namePlaceholder}
-          onChange={(e) => {
-            setName(e.target.value);
-            setDone(null);
-          }}
-          onBlur={() => setTouched(true)}
-          aria-invalid={touched && !!nameError}
+          onChange={(e) => updateDraft({ [fields.name]: e.target.value })}
+          onBlur={() => setLeft((was) => ({ ...was, name: true }))}
+          aria-invalid={left.name && !!nameError}
         />
       </Field>
       <Field
         id={`${kind}-description`}
         label="What it means"
-        hint={(touched && descriptionError) || words.descriptionHint}
+        hint={(left.description && descriptionError) || words.descriptionHint}
       >
         <Textarea
           id={`${kind}-description`}
@@ -171,9 +176,11 @@ export function ProposeClaimForm({ kind }: { kind: DaoClaimKind }) {
           value={description}
           maxLength={CLAIM_DESCRIPTION_MAX}
           placeholder={words.descriptionPlaceholder}
-          onChange={(e) => setDescription(e.target.value)}
-          onBlur={() => setTouched(true)}
-          aria-invalid={touched && !!descriptionError}
+          onChange={(e) =>
+            updateDraft({ [fields.description]: e.target.value })
+          }
+          onBlur={() => setLeft((was) => ({ ...was, description: true }))}
+          aria-invalid={left.description && !!descriptionError}
         />
       </Field>
       <Field
@@ -184,50 +191,26 @@ export function ProposeClaimForm({ kind }: { kind: DaoClaimKind }) {
           "Deposited on the FOR side of the claim. You can withdraw it later."
         }
       >
-        <Input
+        <AmountInput
           id={`${kind}-stake`}
-          type="number"
-          inputMode="decimal"
-          min="0"
-          step="any"
-          className="max-w-48 tabular-nums"
+          className="max-w-48"
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onValueChange={(next) => updateDraft({ [fields.stake]: next })}
           aria-invalid={!!stakeError}
         />
       </Field>
-      {config && stake !== null && !stakeError && (
+      {config && !stakeError && (
         <p className="text-sm text-muted">
           You pay{" "}
           <span className="text-contrast">
             {fmt(config.atomCost + config.tripleCost + stake)}
-          </span>{" "}
-          in two transactions: {fmt(config.atomCost)} to create the{" "}
-          {DAO_CLAIMS[kind].noun}, then the claim’s fee of{" "}
-          {fmt(config.tripleCost)} and your stake. The first{" "}
-          {DAO_CLAIMS[kind].noun} ever proposed also creates the words of the
-          claim, {fmt(config.atomCost)} more for each.
+          </span>
+          , with {fmt(config.atomCost)} to create the {noun}, the claim’s fee of{" "}
+          {fmt(config.tripleCost)} and your stake. The first {noun} ever
+          proposed also creates the words of the claim, {fmt(config.atomCost)}{" "}
+          more for each.
         </p>
       )}
-      {state.kind === "error" && <TxError message={state.message} />}
-      {done && (
-        <p className="text-sm text-primary">
-          {done.created ? words.done : "Staked on"} “{done.name}” with{" "}
-          {fmt(done.stake)} FOR.{" "}
-          {syncing ? (
-            <span className="text-muted">Updating the {words.page}…</span>
-          ) : (
-            `The ${words.page} is up to date.`
-          )}
-        </p>
-      )}
-      <SubmitButton
-        busy={state.kind === "busy"}
-        authenticated={authenticated}
-        disabled={authenticated && touched && !valid}
-      >
-        {words.submit}
-      </SubmitButton>
-    </form>
+    </ComposerForm>
   );
 }

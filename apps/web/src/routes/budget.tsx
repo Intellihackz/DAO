@@ -5,11 +5,8 @@ import {
   MONTHLY_BUDGET_USD,
   QUEST_BUDGET,
   questBudgetPerMonth,
-  signalSplit,
 } from "@intuition-box/core/dao/budget";
-import { INTUITION } from "@intuition-box/core/intuition/network";
 import type { MonthlyFlow } from "@intuition-box/core/treasury/transfers";
-import { buttonVariants } from "@waveso/ui/button";
 import {
   Table,
   TableBody,
@@ -19,13 +16,14 @@ import {
   TableRow,
 } from "@waveso/ui/table";
 
+import { PageHeader } from "@/components/page-header";
 import { useComposerHref } from "@/components/use-composer-href";
-import { byNetSupport, claimSupport } from "@/dao/claim-support";
-import { useDaoClaims } from "@/dao/dao-claims";
+import { BudgetLines } from "@/dao/budget-lines";
 import { getUser } from "@/lib/auth.server";
 import { pageMeta } from "@/lib/page-meta";
+import { skipQueryChanges } from "@/lib/skip-query-changes";
+import { formatMonth } from "@/treasury/format";
 import { getTreasury } from "@/treasury/treasury.server";
-import { StakeDistribution } from "@/voting/stake-distribution";
 
 import type { Route } from "./+types/budget";
 
@@ -39,7 +37,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       userAddress,
       flows: treasury.flows,
       flowsSince: treasury.transfersSince,
-      flowsRead: true,
+      flowsRead: treasury.hasFlows,
     };
   } catch {
     return {
@@ -51,6 +49,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   }
 }
 
+// the filters of the lines' view live in the query
+export const shouldRevalidate = skipQueryChanges;
+
 export const meta: Route.MetaFunction = ({ matches }) =>
   pageMeta(
     "Budget",
@@ -61,13 +62,6 @@ export const meta: Route.MetaFunction = ({ matches }) =>
 const usd = (amount: number) =>
   `$${amount.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-/** "2026-11" as "November 2026", the same on the server and in every browser. */
-const monthName = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 /** How many months of flows the page lists. */
 const MONTHS_SHOWN = 6;
@@ -78,15 +72,7 @@ const MONTHS_SHOWN = 6;
  */
 export default function Budget({ loaderData }: Route.ComponentProps) {
   const { userAddress, flows, flowsSince, flowsRead } = loaderData;
-  const claims = useDaoClaims("budgetLine", userAddress);
   const proposeHref = useComposerHref("budget");
-
-  const lines = (claims.data?.triples ?? []).map(claimSupport);
-  const signal = signalSplit(lines);
-  const asked = lines
-    .map((line, i) => ({ ...line, ...signal[i] }))
-    .sort(byNetSupport);
-  const hasSignal = asked.some((line) => line.share > 0);
   // a month cut short by the Safes' history would read as a quiet month
   const months = flows
     .filter((flow) => !flowsSince || flow.month > flowsSince.slice(0, 7))
@@ -94,14 +80,11 @@ export default function Budget({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="w-full py-6">
-      <h1 className="text-3xl font-semibold tracking-tight text-contrast">
-        Budget
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-muted">
+      <PageHeader title="Budget">
         intuition.box receives {usd(MONTHLY_BUDGET_USD)} a month from the
         Intuition Foundation. This page shows how it is split today, what left
         the DAO’s Safes each month, and how members would split it.
-      </p>
+      </PageHeader>
 
       <section className="mt-10" aria-labelledby="split-title">
         <h2 id="split-title" className="text-xl font-semibold text-contrast">
@@ -162,7 +145,10 @@ export default function Budget({ loaderData }: Route.ComponentProps) {
         <p className="mt-1 max-w-prose text-base leading-relaxed text-muted">
           Money that entered and left the DAO’s two Safes each month, read from
           Ethereum. Transfers between the two Safes are not counted.{" "}
-          <Link to="/treasury" className="text-primary hover:underline">
+          <Link
+            to="/treasury#transfers"
+            className="text-primary hover:underline"
+          >
             See every transfer
           </Link>
           .
@@ -194,7 +180,7 @@ export default function Budget({ loaderData }: Route.ComponentProps) {
                 {months.map((flow) => (
                   <TableRow key={flow.month}>
                     <TableHead scope="row" className="font-medium">
-                      {monthName(flow.month)}
+                      {formatMonth(flow.month)}
                     </TableHead>
                     <TableCell className="text-right tabular-nums">
                       {usd(flow.in)}
@@ -223,72 +209,20 @@ export default function Budget({ loaderData }: Route.ComponentProps) {
           What members ask for
         </h2>
         <p className="mt-1 max-w-prose text-base leading-relaxed text-muted">
-          Propose a line the budget should pay for, then stake FOR the lines you
-          want funded and AGAINST the ones you don’t. Each line’s part of the
-          support is the part of the budget members ask for it. It is a signal
-          to the signers, not a transfer.
+          <Link
+            to={proposeHref}
+            preventScrollReset
+            className="text-contrast underline underline-offset-4"
+          >
+            Propose a line
+          </Link>{" "}
+          the budget should pay for, then stake FOR the lines you want funded
+          and AGAINST the ones you don’t. Each line’s part of the support is the
+          part of the budget members ask for it. It is a signal to the signers,
+          not a transfer.
         </p>
-        {/* opens the composer on a budget line, as the New button would */}
-        <Link
-          to={proposeHref}
-          className={buttonVariants({ variant: "outline", className: "mt-4" })}
-        >
-          Propose a budget line
-        </Link>
-
         <div className="mt-6">
-          {claims.isLoading ? (
-            <p className="text-muted">Loading budget lines…</p>
-          ) : claims.error ? (
-            <p className="text-danger">
-              Budget lines couldn’t be loaded. Refresh the page.
-            </p>
-          ) : !claims.data?.triples.length ? (
-            <div className="rounded-lg border border-dashed border-edge px-6 py-14 text-center">
-              <p className="text-lg font-semibold text-contrast">
-                No budget line proposed yet
-              </p>
-              <p className="mt-1 text-sm text-muted">
-                Say what the budget should pay for, and back it.
-              </p>
-            </div>
-          ) : (
-            <>
-              {hasSignal && (
-                <ul
-                  aria-label="The split members ask for"
-                  className="mb-6 space-y-3 rounded-lg border border-edge bg-surface p-5"
-                >
-                  {asked.map((line) => (
-                    <li key={line.id}>
-                      <div className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="min-w-0 truncate font-medium text-contrast">
-                          {line.name}
-                        </span>
-                        <span className="shrink-0 text-muted tabular-nums">
-                          {percent(line.share)} · {usd(line.usd)}
-                        </span>
-                      </div>
-                      <Bar share={line.share} />
-                    </li>
-                  ))}
-                  <li className="pt-1 text-sm text-subtle">
-                    From each line’s {INTUITION.currencySymbol} staked FOR, less
-                    what is staked AGAINST.
-                  </li>
-                </ul>
-              )}
-              <StakeDistribution
-                triplesData={claims.data}
-                userAddress={userAddress}
-                claimHint={{
-                  noun: "budget line",
-                  stakes:
-                    "Staking FOR says the budget should pay for this line, AGAINST says it shouldn’t.",
-                }}
-              />
-            </>
-          )}
+          <BudgetLines userAddress={userAddress} />
         </div>
       </section>
     </div>

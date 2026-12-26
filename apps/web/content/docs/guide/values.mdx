@@ -3,7 +3,7 @@ title: Values
 description: How to propose a value for intuition.box, how to stake FOR or AGAINST the values proposed, and what those stakes mean.
 ---
 
-The **Values** page lists what intuition.box stands for, as proposed by the people in it. Anyone with a wallet proposes a value, anyone stakes FOR or AGAINST it, and the most backed come first.
+The **Values** page lists what intuition.box stands for, as proposed by the people in it. Anyone with a wallet proposes a value, anyone stakes FOR or AGAINST it, and the most supported come first.
 
 <Facts>
   <Fact value="80" label="characters at most for a value's name" />
@@ -13,9 +13,17 @@ The **Values** page lists what intuition.box stands for, as proposed by the peop
 
 ## What the page shows
 
-- A button, "Propose a value".
-- The proposed values, ranked by stake, each with sliders to stake FOR or AGAINST.
-- "No value proposed yet" while the list is empty.
+The proposed values, one to a row, with what each means under its name. A row also shows:
+
+| In the row     | What it says                                                                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Members, 7.85% | The members' vote. Each member has one vote, whatever they stake, split between the values they staked on. The value got this part of a vote, on average. |
+| 0.0297 FOR     | Everyone's stakes on the value, FOR and AGAINST, in TRUST. "You're FOR" or "You're AGAINST" follows when you hold one.                                    |
+| A face, a date | Who proposed the value, and when.                                                                                                                         |
+
+The search finds a value by its name or what it means. **Display** shows the values as a list or as cards, and orders them by support, by the members' vote or by date. The address keeps what you pick, so you can share it. `J` and `K` move through the values, and Space shows one [beside the list](/docs/guide#look-without-leaving-the-list).
+
+Open a value to read all of it, see who proposed it and how the members voted, stake on it alone, and see every stake on it since, under [Activity](/docs/guide/activity).
 
 A value is a claim on Intuition: the value, "is value of", "intuition.box". It has the same shape as a membership claim.
 
@@ -26,7 +34,7 @@ A value is a claim on Intuition: the value, "is value of", "intuition.box". It h
 
 ### Open the form
 
-Press "Propose a value" on the **Values** page. "New proposal", at the top of the menu, does the same once you pick the type "Value". So does adding `?new=value` to the address of any page of the app.
+Press "propose a value", above the list on the **Values** page. "New proposal", at the top of the menu, does the same once you pick the type "Value". So does adding `?new=value` to the address of any page of the app.
 
 </Step>
 <Step>
@@ -61,7 +69,7 @@ The form gives the total and its parts, under the stake.
 
 ### Press "Propose and stake" and confirm in your wallet
 
-The form then says "Proposed", with the name and your stake, and the **Values** page updates.
+⌘↵ (Ctrl Enter) does the same from any field. A notice confirms it, with the name and your stake, then links to the value's page once the graph has indexed it.
 
 </Step>
 </Steps>
@@ -81,7 +89,7 @@ If someone already proposed the same value with the same words, nothing new is c
 
 ## Stake on a value
 
-The list uses the same sliders as a quest's Vote tab: the positive side is FOR, the negative side is AGAINST. See [Voting on entries](/docs/guide/voting).
+Open a value to [stake on it alone](/docs/guide/voting#stake-on-one-item). "Stake on several", above the list, splits one amount between the values, with the sliders of a quest's entries. The positive side is FOR, the negative side is AGAINST. Its **Perspective** menu fills the sliders from everyone's stakes, from the members' vote or from your own. See [Voting on entries](/docs/guide/voting).
 
 | Stake   | What it says                              |
 | ------- | ----------------------------------------- |
@@ -91,14 +99,13 @@ The list uses the same sliders as a quest's Vote tab: the positive side is FOR, 
 ## What a stake does not mean
 
 <Callout type="warn">
-  Values rank by the TRUST staked on them. This is weight by TRUST, not one
-  member, one voice: an account that stakes more weighs more, and it does not
-  have to be a member. The quest vote counts each member once; the values list
-  does not.
+  The list opens on the values with the most TRUST staked on them. An account
+  that stakes more weighs more there, and it does not have to be a member. Order
+  the list by the members' vote to count each member once, as a quest does.
 </Callout>
 
 - **No delegated stake.** A delegate cannot stake on a value for you. Delegation covers quest votes only. See [Delegation](/docs/delegation).
-- **A ranking, not an adoption.** The page ranks the values by stake. Nothing in the app declares a value adopted at a given level of support.
+- **A ranking, not an adoption.** Every value is under Proposed. Nothing in the app declares a value adopted at a given level of support.
 - **Not run on a network yet.** Proposing a value is covered by the app's automated tests. It has not been run on the Intuition testnet yet.
 
-Sources: `spec/plan/dao-app.md` (D6, D7, D8), `apps/web/src/routes/values.tsx`, `apps/web/src/dao/propose-claim-form.tsx`, `apps/web/src/dao/dao-claims.ts`, `apps/web/src/components/composer.tsx`, `packages/core/src/dao/claims.ts`.
+Sources: `spec/plan/dao-app.md` (D6, D7, D8, D19), `spec/adr/0144-values-and-budget-lines-are-rows-of-the-view-each-with-a-page.md`, `apps/web/src/dao/values-page.tsx`, `apps/web/src/dao/value-page.tsx`, `apps/web/src/dao/propose-claim-form.tsx`, `apps/web/src/dao/dao-claims.ts`, `apps/web/src/components/composer.tsx`, `packages/core/src/dao/claims.ts`.

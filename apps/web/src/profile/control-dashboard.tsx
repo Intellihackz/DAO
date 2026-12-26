@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 
 import { LOW_BALANCE_CASTS } from "@intuition-box/core/delegation/delegate-split";
 import { countPassedOn } from "@intuition-box/core/delegation/voices-passed-on";
@@ -10,13 +9,14 @@ import {
   ModalSection,
 } from "@intuition-box/ui/modal-layout";
 import { NoValue } from "@intuition-box/ui/no-value";
-import { Button, buttonVariants } from "@waveso/ui/button";
+import { Button } from "@waveso/ui/button";
 import { ArrowRight } from "lucide-react";
 import { formatEther, isAddressEqual, type Address, type Hex } from "viem";
 
 import { shortAddress } from "@/components/account";
-import { DEFAULT_FLOAT, fmtTrust } from "@/components/amount";
+import { DEFAULT_FLOAT, fmtTrust, trustAmount } from "@/components/amount";
 import { AmountForm } from "@/components/amount-form";
+import { ButtonLink } from "@/components/button-link";
 import { BrowserKeys, RevokeEverything } from "@/delegation/manager-security";
 import type { useAccountSetup } from "@/delegation/use-account-setup";
 import type { DelegationBudget } from "@/delegation/use-delegation-budget";
@@ -71,6 +71,13 @@ const Explorer = ({ address }: { address: Address }) => (
     {address} <span aria-hidden>↗</span>
   </a>
 );
+
+/** A card whose account couldn't be read: "not set up" would say there is nothing there. */
+const UNREAD = {
+  state: "attention",
+  subtitle: "Couldn’t be read",
+  note: "Refresh the page to retry.",
+} as const;
 
 /**
  * The top of the profile (ADR 0080, spec/plan/profile-dashboard.md): the
@@ -143,9 +150,12 @@ export function ControlDashboard({
 
   // until both are read a card cannot say "not set up": it holds its place instead
   const loading = setup.status.kind === "loading" || security.isLoading;
-  const read = setup.status.kind === "read" ? setup.status.setup : null;
-  const state = read?.state ?? null;
-  const ready = read?.ready ?? false;
+  const state = setup.status.kind === "read" ? setup.status.setup.state : null;
+  // nor once its read failed: it says so
+  const votingUnread = !loading && !state ? UNREAD : undefined;
+  const managerUnread = !loading && !security.data ? UNREAD : undefined;
+  // whatever key this browser holds: the wallet alone funds it and withdraws from it
+  const hasVotingAccount = !!state?.votingAccountDeployed;
   const recovery = security.data?.recovery;
   const manager =
     recovery && "manager" in recovery && recovery.kind !== "not-set-up"
@@ -171,8 +181,7 @@ export function ControlDashboard({
       ? "deposit-only"
       : "none";
   // deployed, then its approval taken back: it exists, and its deposits are refused
-  const approvalRemoved =
-    !!state && state.votingAccountDeployed && !state.depositApproved;
+  const approvalRemoved = hasVotingAccount && !state.depositApproved;
 
   const browserState: CardState = !manager
     ? "not-set-up"
@@ -188,6 +197,7 @@ export function ControlDashboard({
 
   // the agent (ADR 0106): set up once a setup code is kept, live while an agent link is in force
   const agentRead = agent.read;
+  const agentUnread = agent.error && !agentRead ? UNREAD : undefined;
   const agentSetup = agentRead?.setup ?? null;
   const agentLinks = agentRead
     ? agentRead.links.filter((link) => isInForce(link, agentRead.now))
@@ -303,6 +313,7 @@ export function ControlDashboard({
               ? "No working key in this browser: add it to vote and delegate from here."
               : "The keys that sign for your delegation account without a wallet popup, one per browser."
           }
+          {...managerUnread}
           figures={
             manager && (
               <>
@@ -311,7 +322,8 @@ export function ControlDashboard({
                   label={keyCount === 1 ? "key" : "keys"}
                 />
                 <Figure
-                  value={state ? fmtTrust(state.keyFloat) : <NoValue />}
+                  value={state ? trustAmount(state.keyFloat) : <NoValue />}
+                  unit={state ? INTUITION.currencySymbol : undefined}
                   label="this key’s gas"
                 />
               </>
@@ -373,6 +385,7 @@ export function ControlDashboard({
                   ? "Your agent has no limits in force: set them in its agent delegation account."
                   : "Your agent acts as your wallet on Intuition, inside the limits you signed."
           }
+          {...agentUnread}
           noteInModal={!agentBroken}
           figures={
             agentSetup && (
@@ -380,11 +393,12 @@ export function ControlDashboard({
                 <Figure
                   value={
                     agentRead?.key ? (
-                      fmtTrust(agentRead.key.balance)
+                      trustAmount(agentRead.key.balance)
                     ) : (
                       <NoValue />
                     )
                   }
+                  unit={agentRead?.key ? INTUITION.currencySymbol : undefined}
                   label="for its gas"
                 />
                 <Figure
@@ -401,7 +415,7 @@ export function ControlDashboard({
           open={open === "agent"}
           onToggle={toggle("agent")}
           action={
-            agentSetup ? undefined : (
+            agentSetup || agentUnread ? undefined : (
               <Button
                 aria-haspopup="dialog"
                 aria-label="Add an agent"
@@ -414,7 +428,9 @@ export function ControlDashboard({
             )
           }
         >
-          <AgentSettings agent={agent} wallet={wallet} handoff={handoff} />
+          {!agentUnread && (
+            <AgentSettings agent={agent} wallet={wallet} handoff={handoff} />
+          )}
         </AccountCard>
       </div>
 
@@ -427,7 +443,7 @@ export function ControlDashboard({
         view={view}
         onPoint={pointBand}
         aside={
-          pointed === "voting" && !loading && state?.votingAccountDeployed ? (
+          pointed === "voting" && !loading && hasVotingAccount ? (
             <MultiVaultCard
               permission={permission}
               onManage={() => setOpen("multivault")}
@@ -457,9 +473,9 @@ export function ControlDashboard({
             onPoint={point("voting")}
             account={state?.votingAccount}
             state={
-              approvalRemoved || (ready && budget?.low)
+              approvalRemoved || (hasVotingAccount && budget?.low)
                 ? "attention"
-                : ready
+                : hasVotingAccount
                   ? "live"
                   : "not-set-up"
             }
@@ -467,18 +483,19 @@ export function ControlDashboard({
             note={
               approvalRemoved && !loading
                 ? "Your wallet no longer lets it deposit on the MultiVault: your delegates cannot vote for you. Allow deposits again under “MultiVault permission”."
-                : !ready && !loading
+                : !hasVotingAccount && !loading
                   ? "Not set up yet: the setup above creates it. It will hold the TRUST your delegates vote with."
                   : budget?.low
                     ? `Covers fewer than ${LOW_BALANCE_CASTS.toString()} casts at ${fmtTrust(budget.totalPerQuest)} per quest: top it up so your delegates keep voting for you.`
                     : "Holds the TRUST your votes and your delegates’ votes use. Every vote lands on your wallet."
             }
+            {...votingUnread}
             figures={
-              ready &&
-              state && (
+              hasVotingAccount && (
                 <>
                   <Figure
-                    value={fmtTrust(state.budget)}
+                    value={trustAmount(state.budget)}
+                    unit={INTUITION.currencySymbol}
                     label="budget"
                     tone={budget?.low ? "warn" : undefined}
                   />
@@ -502,7 +519,7 @@ export function ControlDashboard({
             open={open === "voting"}
             onToggle={toggle("voting")}
           >
-            {ready && state && (
+            {hasVotingAccount && (
               <>
                 <ModalSection title="Details">
                   <DetailList>
@@ -594,6 +611,7 @@ export function ControlDashboard({
                 ? "Your wallet no longer signs for this delegation account: a browser key removed it. Revoke everything, then set up again."
                 : "Signs your delegations and relays, and casts your own votes, under the link from your voting account."
             }
+            {...managerUnread}
             figures={
               manager &&
               given &&
@@ -680,26 +698,22 @@ export function ControlDashboard({
                 <ModalSection title="Go to">
                   {/* each has its own tab: the modal closes as the page goes there */}
                   <div className="flex flex-wrap gap-2">
-                    <Link
+                    <ButtonLink
                       to="?tab=delegates#my-delegates-title"
-                      className={buttonVariants({
-                        variant: "outline",
-                        size: "xs",
-                      })}
+                      variant="outline"
+                      size="xs"
                       onClick={() => setOpen(null)}
                     >
                       My delegates <ArrowRight aria-hidden />
-                    </Link>
-                    <Link
+                    </ButtonLink>
+                    <ButtonLink
                       to="?tab=voices#voices-title"
-                      className={buttonVariants({
-                        variant: "outline",
-                        size: "xs",
-                      })}
+                      variant="outline"
+                      size="xs"
                       onClick={() => setOpen(null)}
                     >
                       Voices I carry <ArrowRight aria-hidden />
-                    </Link>
+                    </ButtonLink>
                   </div>
                 </ModalSection>
                 <RevokeEverything security={security} />

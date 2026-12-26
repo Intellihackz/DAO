@@ -1,35 +1,36 @@
 ---
 title: The Activity feed and your History
-description: How to read the lines of the Activity feeds and of the History on your profile, including votes a delegate cast for someone.
+description: How to read what people do in the DAO, on the Activity page, on the page of each item and in your History, including votes a delegate cast for someone.
 ---
 
 <Facts>
   <Fact
     value="100"
-    label="last events on the Activity page and on a quest's Activity tab"
+    label="last events on the Activity page and on an item's page"
   />
   <Fact value="50" label="last events in your History" />
-  <Fact value="5" label="last events in a quest's Activity Log" />
+  <Fact value="10" label="lines shown on an item's page until you ask" />
   <Fact value="10s" label="refresh when the feed is not live" />
 </Facts>
 
-The app shows what happens to quests on chain as a list of lines, newest first: entries submitted, votes, changes of side and withdrawals.
+The app shows what people do to the things members decide, as it happens on chain, newest first. A line says who did it, what they did, how much TRUST it moved and when.
 
-## Where the feeds are
+## Where to find it
 
-| Place                                                                   | What it lists    | How many events |
-| ----------------------------------------------------------------------- | ---------------- | --------------- |
-| **Activity** page in the menu                                           | Every quest      | The last 100    |
-| **Activity** tab of a quest                                             | That quest only  | The last 100    |
-| "Activity Log" on a quest's Overview tab, while the quest has not ended | That quest only  | The last 5      |
-| "History" tab of your **Profile**                                       | Your wallet only | The last 50     |
+| Place                                      | What it tells                                                         |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| **Activity** page in the menu              | Everything in the DAO, by day. Pick a type to see only that one.      |
+| "Activity" on a quest's page               | That quest, from its proposal to who won it, with every vote between  |
+| "Activity" on a value's or a budget line's | Who proposed it, and every stake on it since                          |
+| "Activity" on a person's page              | What they did in the DAO, and who nominated, approved and backed them |
+| "History" tab of your **Profile**          | What you did, and the votes cast for you or by you as a delegate      |
 
 <Accordions>
-<Accordion title="The badge beside the title: how fresh the list is">
+<Accordion title="The badge beside the title, how fresh the list is">
 
 | Badge              | Meaning                                                                 |
 | ------------------ | ----------------------------------------------------------------------- |
-| Live               | New lines arrive as they happen.                                        |
+| Live               | New lines arrive as they happen, and stand out for a few seconds.       |
 | Updating every 10s | The list is refreshed every ten seconds.                                |
 | Connecting…        | The feed is starting.                                                   |
 | Offline            | The feed cannot be reached. Check your connection and refresh the page. |
@@ -37,32 +38,51 @@ The app shows what happens to quests on chain as a list of lines, newest first: 
 </Accordion>
 </Accordions>
 
+## Find a line
+
+The Activity page and your History work as the [list of the quests](/docs/guide#find-a-quest) does.
+
+- Press the bar of a day to fold it.
+- The search finds a person by name or address, and anything a line is about by its name.
+- **Display** puts the lines under the people who did them, in place of the days.
+- Press a line to open what it is about. A line about several things unfolds onto them.
+- Point at a line and press Space, or press the button at its end, to look at what it is about in a panel beside the list. `J` and `K` go from one line to the next.
+
+The page's address keeps all of it but the days you folded, so a link shares what you see. `/activity?type=values` opens on the values.
+
 ## What a line means
 
-A line names an account, what it did, and on which entry. The account shows by its name on Intuition when it has one, otherwise by a shortened address.
+| Line                                            | What happened                                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| _account_ proposed the value _name_             | It proposed a value. A quest and a budget line read the same.                                                 |
+| _account_ submitted _entry_ to _quest_          | It submitted an entry to a quest.                                                                             |
+| _account_ nominated _person_ as a member        | It proposed them as a member.                                                                                 |
+| _account_ approved _person_ as a member         | An admin staked FOR their membership, which makes them a member. "Nominated and approved" when they did both. |
+| _account_ voted FOR _entry_ in _quest_          | It staked on the FOR side of an entry. AGAINST reads the same.                                                |
+| _account_ staked FOR the value _name_           | It staked on a value, a budget line, a proposed quest or a membership.                                        |
+| _account_ switched from FOR to AGAINST _name_   | It moved its stake to the other side of the same thing.                                                       |
+| _account_ withdrew a stake FOR the value _name_ | It took back a stake, or a part of it. On an entry it reads "a vote".                                         |
+| _account_ scheduled the quest _name_ for _days_ | An admin gave it its dates, by staking on them. "Withdrew the dates" when an admin took them back.            |
+| The quest _name_ ended, won by _entries_        | Its last day is over. The entries that share the reward, the first one first.                                 |
 
-| Line                                         | What happened                                                                                                                 |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| _account_ submitted _entry_                  | The account submitted an entry to a quest.                                                                                    |
-| _account_ voted FOR _entry_                  | The account staked on the FOR side of the entry.                                                                              |
-| _account_ voted AGAINST _entry_              | The account staked on the AGAINST side of the entry.                                                                          |
-| _account_ flipped their vote on _entry_      | The account moved its stake to the other side of the same entry. The line ends with the two sides, for example FOR → AGAINST. |
-| _account_ withdrew their FOR vote on _entry_ | The account withdrew a stake. The line names the side it was on.                                                              |
+- On an item's own page the line doesn't repeat its name. It says "this value", or "them" on a person's page.
+- In your History, a line about you says "You".
+- A person's name opens their page, and a green ring around their face means they are a member. The time opens the transaction in the block explorer. While you point at the line, an arrow stands in its place.
+- The amount is what the stake moved, or what was staked while proposing.
+- The end of a quest is the one line nobody did. Its winners are the [results at the close](/docs/guide/results), and its time leads to them. When the app can't read that vote, the line only says that the quest ended.
 
-<Accordions>
-<Accordion title="What else a line shows">
+### Several things at once
 
-| With the line                  | Detail                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| The amount in TRUST            | When there is one. On a "submitted" line it is labeled "initial stake".                          |
-| How long ago                   | A link that opens the transaction in the block explorer.                                         |
-| "in" and the name of the quest | A link to the quest, on the Activity page and in your History. A quest's own feed leaves it out. |
+What one transaction did to several things is one line, with how many. "Staked FOR 10 values" is one vote on ten values. Press the number to see each of them, with its side and its amount.
 
-- A vote spread over three entries makes three lines, one per entry.
-- Moving a stake from one entry to another shows as a withdrawal and a new vote, not as a flip.
+- Moving a stake from one entry to another shows as a withdrawal and a new vote, not as a switch.
+- Changing a vote can take two transactions, one that withdraws and one that stakes, so it can show as two lines.
 
-</Accordion>
-</Accordions>
+<Callout type="info">
+  Intuition has a second bonding curve for stakes. The app counts the first one
+  only, in the support, in the members' vote and in the results, so a stake on
+  the second one shows in no list here either.
+</Callout>
 
 ## Votes cast by a delegate
 
@@ -72,64 +92,58 @@ A delegate is a wallet an owner allowed to vote for them; see [Delegation](/docs
 <Side title="Whose vote it is" tone="good">
 
 - The owner's: the position is on the owner's wallet.
-- The vote reads under the owner's name.
-- The feed adds who cast it.
+- The line names the owner, and the delegate who cast it.
 
 </Side>
 <Side title="How the feed shows it">
 
 - A delegate casts all the voices it carries on a quest in one transaction.
-- The feed shows that transaction as one block, in place of one line per owner and per entry.
+- That transaction is one line, in place of one per owner and per entry.
 
 </Side>
 </Compare>
 
-| Part of the block | Example                                 | Meaning                                                                                                  |
-| ----------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| First line        | _delegate_ cast 2 voices in _quest_     | The delegate's address, and the number of owners it voted for. A voice is one owner's vote on the quest. |
-| Second line       | for _owner_, _owner_ · _total_ · _time_ | The owners, the total staked for them, and the link to the transaction.                                  |
-| Button            | 10 votes                                | Opens the detail: one line per owner and entry, with the side and the amount.                            |
+The line reads "_delegate_ cast 2 voices in _quest_ for _owner_ and _owner_". A voice is one owner's vote on the quest. Press "2 voices" to see the votes, by owner, with the side and the amount of each.
 
 <Accordions>
-<Accordion title="Special cases of a block">
+<Accordion title="Special cases">
 
-| Case                                             | What you see                                                            |
-| ------------------------------------------------ | ----------------------------------------------------------------------- |
-| The feed could not read who sent the transaction | The first line starts with "A delegate cast".                           |
-| The transaction covers several quests            | The first line says "in 2 quests" and each detail line names its quest. |
-| A single voice cast by a delegate                | Also a block, of one voice.                                             |
-| Withdrawals                                      | Never in a block: a delegate can only deposit.                          |
-| Your own votes                                   | Never in a block, including the ones your browser key sends for you.    |
+| Case                                             | What you see                                                             |
+| ------------------------------------------------ | ------------------------------------------------------------------------ |
+| The feed could not read who sent the transaction | The line starts with "A delegate cast".                                  |
+| The transaction covers several quests            | The line says "in 2 quests" and the detail names the quest of each vote. |
+| More than three owners                           | The line names three and says how many more. The detail has them all.    |
+| Withdrawals                                      | Never a delegate's, who can only deposit.                                |
 
 </Accordion>
 </Accordions>
 
 ## The role filters of your History
 
-Four filters sort the same list by the role your wallet played.
+Four filters above your History keep the lines by the role your wallet played.
 
-| Filter          | What it keeps                                                         |
-| --------------- | --------------------------------------------------------------------- |
-| All             | Every line and every block.                                           |
-| My votes        | Your own votes, flips and withdrawals, and the entries you submitted. |
-| Cast for others | The blocks in which you are the delegate.                             |
-| Cast for me     | The blocks in which you are one of the owners.                        |
+| Filter          | What it keeps                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| All             | Every line.                                                                                |
+| My own          | What you did yourself, your votes, stakes, withdrawals, proposals, nominations and entries |
+| Cast for others | The votes you cast as a delegate                                                           |
+| Cast for me     | The votes your delegates cast for you                                                      |
 
-- A block in which you are both the delegate and one of the owners shows under both "Cast for others" and "Cast for me".
-- The Activity page and a quest's Activity tab have no such filters, because they list every account.
+- A cast in which you are both the delegate and one of the owners shows under both "Cast for others" and "Cast for me".
+- The other lists have no such filters, because they are about every account.
 
 <Callout type="info">
-  The filters work on the last 50 events of your History; they are not a search.
-  A block at the very end of the list can show fewer votes than the transaction
-  holds. Its link opens the whole transaction.
+  The filters and the search go through the last 50 events of your History, and
+  the last 100 on the Activity page. A line at the very end of the list can show
+  fewer votes than its transaction holds. Its time opens the whole transaction.
 </Callout>
 
 ## Activity charts on a quest
 
-The Overview tab of a running or ended quest has a "Participation" section built from the same events. Only what happened during the session is counted there.
+The page of a running or ended quest has a "Participation" section built from the same events. Only what happened during the session is counted there.
 
 - Numbers: entries, people who submitted, voters, members who voted.
 - A chart of the activity over the session.
 - A chart of each entry's share of the members' vote over time.
 
-Sources: ADR 0020, ADR 0023, ADR 0024, ADR 0025, ADR 0096, `spec/plan/profile.md`, `apps/web/src/activity/activity-feed.tsx`, `apps/web/src/activity/use-activity-feed.ts`, `packages/core/src/delegation/history-casts.ts`, `apps/web/src/quests/quest-participation.tsx`, `apps/web/src/routes/activity.tsx`, `apps/web/src/routes/quest-activity.tsx`, `apps/web/src/routes/quest-overview.tsx`, `apps/web/src/routes/profile.tsx`.
+Sources: ADR 0020, ADR 0023, ADR 0024, ADR 0025, ADR 0096, ADR 0170, ADR 0172, ADR 0180, `spec/plan/profile.md`, `packages/core/src/dao/activity.ts`, `packages/core/src/delegation/history-casts.ts`, `apps/web/src/activity/activity-view.tsx`, `apps/web/src/activity/activity-line.ts`, `apps/web/src/activity/activity-row.tsx`, `apps/web/src/activity/activity-page.tsx`, `apps/web/src/activity/history-tab.tsx`, `apps/web/src/activity/latest-activity.tsx`, `apps/web/src/activity/use-activity-feed.ts`, `apps/web/src/quests/quest-participation.tsx`, `apps/web/src/routes/profile.tsx`.

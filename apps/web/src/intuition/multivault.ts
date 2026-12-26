@@ -4,9 +4,11 @@ import { multivaultV2Abi } from "@intuition-box/core/intuition/abi";
 import { INTUITION } from "@intuition-box/core/intuition/network";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  isAddressEqual,
   stringToHex,
   type Hex,
   type PublicClient,
+  type ReplacementReason,
   type TransactionReceipt,
 } from "viem";
 import {
@@ -15,6 +17,8 @@ import {
   useSwitchChain,
   useWriteContract,
 } from "wagmi";
+
+import { sleep } from "@/lib/misc";
 
 /**
  * Intuition V2 MultiVault access for this app.
@@ -84,6 +88,34 @@ export function useCurveId(): string {
 
 const applySlippage = (amount: bigint, bps: bigint) =>
   (amount * (10_000n - bps)) / 10_000n;
+
+/** What became of a transaction that was sent. */
+export type Outcome =
+  /** Under another hash than the one it was sent with, when the wallet raised its fee. */
+  | { kind: "landed"; hash: Hex; receipt: TransactionReceipt }
+  /** The chain refused it, or the account it was for did: it changed nothing. */
+  | { kind: "reverted" }
+  /** The wallet had another one take its place: it can't land any more. */
+  | { kind: "cancelled" };
+
+/**
+ * What changed left an event of the vaults. A transaction the chain refused has
+ * none, nor has one that went through while the account refused the vote in it.
+ */
+const readReceipt = (receipt: TransactionReceipt): Outcome =>
+  receipt.logs.some(({ address }) => isAddressEqual(address, MV.address))
+    ? { kind: "landed", hash: receipt.transactionHash, receipt }
+    : { kind: "reverted" };
+
+/** What to say when nobody can say whether a transaction has landed. */
+export const unconfirmed = (cause: unknown) =>
+  new Error(
+    "It was sent, but the network hasn’t confirmed it yet. It can still go through.",
+    { cause },
+  );
+
+/** How long until the next look at a transaction nobody could say has landed. */
+const LATE_LOOK_MS = 15_000;
 
 export function useMultivault() {
   const client = usePublicClient({ chainId: CHAIN_ID }) as PublicClient;
@@ -248,15 +280,55 @@ export function useMultivault() {
     ensureChainPermitted,
   ]);
 
-  const wait = useCallback(
-    async (hash: Hex): Promise<TransactionReceipt> => {
-      const receipt = await client.waitForTransactionReceipt({ hash });
-      if (receipt.status !== "success") {
-        throw new Error(`Transaction reverted: ${hash}`);
-      }
-      return receipt;
+  /** Waits for what becomes of it, and throws when nobody can say: after three minutes, or without an answer. */
+  const outcomeOf = useCallback(
+    async (hash: Hex): Promise<Outcome> => {
+      let replaced: ReplacementReason | undefined;
+      const receipt = await client.waitForTransactionReceipt({
+        hash,
+        onReplaced: ({ reason }) => {
+          replaced = reason;
+        },
+      });
+      // the receipt is then the other transaction's
+      if (replaced && replaced !== "repriced") return { kind: "cancelled" };
+      return readReceipt(receipt);
     },
     [client],
+  );
+
+  /** Resolves once it has landed, and throws the sentence that says why when it hasn't. */
+  const wait = useCallback(
+    async (sent: Hex): Promise<Outcome & { kind: "landed" }> => {
+      const outcome = await outcomeOf(sent).catch((cause: unknown) => {
+        throw unconfirmed(cause);
+      });
+      if (outcome.kind === "cancelled")
+        throw new Error("It was cancelled in your wallet.");
+      if (outcome.kind === "reverted")
+        throw new Error(`Transaction reverted: ${sent}`);
+      return outcome;
+    },
+    [outcomeOf],
+  );
+
+  /**
+   * Resolves once it is known what became of it, however long that takes. One
+   * nobody can say has landed still may, so it is looked for until it has.
+   */
+  const settle = useCallback(
+    async (hash: Hex): Promise<Outcome> => {
+      const outcome = await outcomeOf(hash).catch(() => null);
+      if (outcome) return outcome;
+      for (;;) {
+        await sleep(LATE_LOOK_MS);
+        const receipt = await client
+          .getTransactionReceipt({ hash })
+          .catch(() => null);
+        if (receipt) return readReceipt(receipt);
+      }
+    },
+    [client, outcomeOf],
   );
 
   // ------------------------------------------------------------ reads
@@ -344,7 +416,7 @@ export function useMultivault() {
           args: [datas, assets],
           value: atomCost * BigInt(datas.length),
         });
-        await wait(hash);
+        hash = (await wait(hash)).hash;
       }
       return { ids, created: [...missing.keys()], hash };
     },
@@ -392,7 +464,7 @@ export function useMultivault() {
           ],
           value: (tripleCost + (opts.stake ?? 0n)) * BigInt(list.length),
         });
-        await wait(hash);
+        hash = (await wait(hash)).hash;
       }
       return { ids, created: [...missing.keys()], hash };
     },
@@ -426,7 +498,7 @@ export function useMultivault() {
         args: [receiver, termId, curveId, applySlippage(shares, slippageBps)],
         value: assets,
       });
-      return { hash, receipt: await wait(hash) };
+      return wait(hash);
     },
     [client, requireAccount, getConfig, writeContractAsync, wait],
   );
@@ -470,7 +542,7 @@ export function useMultivault() {
         value: list.reduce<bigint>((acc, i) => acc + i.assets, 0n),
       });
       opts?.onSubmitted?.(hash);
-      return { hash, receipt: await wait(hash) };
+      return wait(hash);
     },
     [client, requireAccount, getConfig, writeContractAsync, wait],
   );
@@ -481,6 +553,8 @@ export function useMultivault() {
       termId: Hex,
       shares: bigint | "max",
       slippageBps = DEFAULT_SLIPPAGE_BPS,
+      /** progress: called once the wallet signed and the tx was broadcast */
+      opts?: { onSubmitted?: (hash: Hex) => void },
     ) => {
       const receiver = await requireAccount();
       const { curveId } = await getConfig();
@@ -510,7 +584,8 @@ export function useMultivault() {
           applySlippage(assetsAfterFees, slippageBps),
         ],
       });
-      return { hash, receipt: await wait(hash) };
+      opts?.onSubmitted?.(hash);
+      return wait(hash);
     },
     [client, requireAccount, getConfig, writeContractAsync, wait],
   );
@@ -565,12 +640,14 @@ export function useMultivault() {
         ],
       });
       opts?.onSubmitted?.(hash);
-      return { hash, receipt: await wait(hash) };
+      return wait(hash);
     },
     [client, requireAccount, getConfig, writeContractAsync, wait],
   );
 
   return {
+    /** The connected wallet, which signs what is sent. */
+    address,
     isPending,
     // re-authorizes and switches the wallet to the Intuition chain (scheduling, lib/quest/ontology.ts)
     requireAccount,
@@ -586,5 +663,6 @@ export function useMultivault() {
     deposit,
     depositBatch,
     redeem,
+    settle,
   };
 }

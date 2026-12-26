@@ -325,6 +325,8 @@ export function keySubmitter(
   account: LocalAccount,
   chain: Chain,
   transport: Transport = http(),
+  /** Called once it is sent: waiting for it can fail, and it can still land (ADR 0176). */
+  onSubmitted?: (hash: Hex) => void,
 ): Submitter {
   const wallet = createWalletClient({ account, chain, transport });
   const reader = createPublicClient({ chain, transport });
@@ -332,6 +334,7 @@ export function keySubmitter(
     address: account.address,
     async send({ to, data, value, gas }) {
       const hash = await wallet.sendTransaction({ to, data, value, gas });
+      onSubmitted?.(hash);
       const receipt = await reader.waitForTransactionReceipt({ hash });
       if (receipt.status === "success") return { hash, receipt };
       // a receipt carries no revert data: run the same call again at its block

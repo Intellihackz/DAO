@@ -37,6 +37,8 @@ const vote = (
   over: Partial<HistoryEvent> = {},
 ): HistoryEvent => ({
   id,
+  kind: "voted",
+  item: { kind: "entry" },
   txHash: TX,
   at: CAST_AT,
   delegated: true,
@@ -58,6 +60,7 @@ const own = vote("own-1", OWNER_B, {
 });
 /** A submission of OWNER_B, earlier than the cast. */
 const submitted = vote("submitted:t", OWNER_B, {
+  kind: "submitted",
   txHash: `0x${"22".repeat(32)}`,
   delegated: false,
   at: new Date("2026-12-06T09:00:00Z"),
@@ -65,7 +68,12 @@ const submitted = vote("submitted:t", OWNER_B, {
 
 const castBy = { [TX]: DELEGATE };
 const kinds = (items: HistoryItem<HistoryEvent>[]) =>
-  items.map((i) => (i.kind === "cast" ? `cast:${i.txHash}` : i.event.id));
+  items.map((i) => {
+    if (i.kind === "cast") return `cast:${i.txHash}`;
+    return i.kind === "batch"
+      ? i.events.map((e) => e.id).join("+")
+      : i.event.id;
+  });
 
 describe("groupHistory: one block per delegated cast (ADR 0024)", () => {
   it("folds the delegated votes of one transaction into one block, in the place of its newest vote", () => {
@@ -167,7 +175,7 @@ describe("groupHistory: one block per delegated cast (ADR 0024)", () => {
     expect(block).toMatchObject({ kind: "cast", delegate: null });
   });
 
-  it("keeps every non-delegated event as its own row", () => {
+  it("keeps an event alone in its transaction as its own row", () => {
     const items = groupHistory([own, submitted], {
       castBy,
       wallet: OWNER_B.id,
@@ -177,6 +185,73 @@ describe("groupHistory: one block per delegated cast (ADR 0024)", () => {
       { kind: "event", event: own },
       { kind: "event", event: submitted },
     ]);
+  });
+});
+
+describe("groupHistory: one line per action (ADR 0170)", () => {
+  const TX_1 = `0x${"33".repeat(32)}`;
+  const TX_2 = `0x${"44".repeat(32)}`;
+  const mine = (id: string, over: Partial<HistoryEvent> = {}) =>
+    vote(id, OWNER_B, { txHash: TX_1, delegated: false, ...over });
+  const group = (events: HistoryEvent[]) =>
+    groupHistory(events, { castBy: {}, wallet: null, redeemedTxs: [] });
+
+  it("folds a vote over several entries into one line, its flips among them, and adds up the amounts", () => {
+    const [batch, ...rest] = group([
+      mine("v-1"),
+      mine("f-1", { kind: "flipped" }),
+      mine("v-2"),
+    ]);
+    expect(rest).toEqual([]);
+    if (batch.kind !== "batch") throw new Error("expected a batch");
+    expect(batch.events.map((e) => e.id)).toEqual(["v-1", "f-1", "v-2"]);
+    expect(batch.total).toBe(3_000n);
+  });
+
+  it("folds twenty values proposed together, which have no quest", () => {
+    const values = Array.from({ length: 20 }, (_, i) =>
+      mine(`value-${i}`, {
+        kind: "submitted",
+        item: { kind: "value" },
+        quest: null,
+      }),
+    );
+    const items = group(values);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ kind: "batch", events: values });
+  });
+
+  it("keeps apart what is another action: another transaction, account, deed, kind of item or quest", () => {
+    const events = [
+      mine("vote"),
+      mine("later", { txHash: TX_2 }),
+      mine("someone else", { account: OWNER_A }),
+      mine("withdrawal", { kind: "withdrew" }),
+      mine("on a value", { item: { kind: "value" }, quest: null }),
+      mine("in another quest", { quest: { id: "0xq2", label: "Second" } }),
+    ];
+    expect(kinds(group(events))).toEqual(events.map((e) => e.id));
+  });
+
+  it("matches hashes and accounts whatever their case, and never folds a delegate's cast with an own vote", () => {
+    const items = group([
+      mine("v-1"),
+      mine("v-2", {
+        txHash: TX_1.toUpperCase().replace("0X", "0x"),
+        account: { ...OWNER_B, id: OWNER_B.id.toLowerCase() },
+      }),
+      mine("cast", { delegated: true }),
+    ]);
+    expect(items.map((i) => i.kind)).toEqual(["batch", "cast"]);
+  });
+
+  it("places a line where its newest event was, and gives it the same id as events come in", () => {
+    const before = group([mine("v-1"), own, mine("v-2")]);
+    expect(kinds(before)).toEqual(["v-1+v-2", "own-1"]);
+    const after = group([mine("v-0"), mine("v-1"), own, mine("v-2")]);
+    const idOf = (items: typeof before) =>
+      items[0].kind === "batch" ? items[0].id : null;
+    expect(idOf(after)).toBe(idOf(before));
   });
 });
 
@@ -194,7 +269,7 @@ describe("filterHistory: the chips of the History (ADR 0024)", () => {
     ).toEqual(["own-1", `cast:${TX}`, "submitted:t"]);
   });
 
-  it("My votes keeps the personal rows: own votes and submissions, no cast", () => {
+  it("Mine keeps the personal rows: own votes and submissions, no cast", () => {
     expect(
       kinds(filterHistory(history(OWNER_B.id), "mine", OWNER_B.id)),
     ).toEqual(["own-1", "submitted:t"]);

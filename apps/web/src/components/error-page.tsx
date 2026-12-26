@@ -1,11 +1,13 @@
-import { Link, useRouteError } from "react-router";
+import { useRouteError } from "react-router";
 
 import { Logomark } from "@intuition-box/ui/brand";
-import { Button, buttonVariants } from "@waveso/ui/button";
+import { Button } from "@waveso/ui/button";
 
 import { DISCORD_URL } from "@/lib/constants";
 import logger from "@/lib/logger";
 import { cn } from "@/lib/misc";
+
+import { ButtonLink } from "./button-link";
 
 function ErrorPageTitle({
   statusCode,
@@ -73,23 +75,17 @@ export function ErrorPage({
         </div>
         <div className="mt-5 flex gap-6 max-sm:w-full max-sm:flex-col">
           {isAtRoot ? (
-            // a link that looks like a button: Wave UI's Button would make it role="button"
-            <Link to="/" className={buttonVariants({ size: "lg" })}>
+            <ButtonLink to="/" size="lg">
               Back to home
-            </Link>
+            </ButtonLink>
           ) : (
             <Button size="lg" onClick={() => window.location.reload()}>
               Refresh
             </Button>
           )}
-          <a
-            href={DISCORD_URL}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({ variant: "ghost", size: "lg" })}
-          >
+          <ButtonLink href={DISCORD_URL} variant="ghost" size="lg">
             Ask on Discord
-          </a>
+          </ButtonLink>
         </div>
       </div>
       {statusCode && (

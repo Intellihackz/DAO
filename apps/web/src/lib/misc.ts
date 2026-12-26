@@ -22,6 +22,9 @@ export function invariant(
   }
 }
 
+export const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /** One set of headers from several, every value kept (two Set-Cookie headers stay two). */
 export function combineHeaders(
   ...headers: Array<ResponseInit["headers"] | null | undefined>

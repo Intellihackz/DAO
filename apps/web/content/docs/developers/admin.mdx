@@ -7,7 +7,7 @@ This page is for the people who run the quests. How a week looks to participants
 
 | Job                                                                         | Where             |
 | --------------------------------------------------------------------------- | ----------------- |
-| [Schedule a quest](#schedule-a-quest) and [set its reward](#set-the-reward) | `/schedule`       |
+| [Schedule a quest](#schedule-a-quest) and [set its reward](#set-the-reward) | The quest's page  |
 | [Approve members](#approve-members)                                         | `/members`        |
 | [Resolve the quest](#resolve-a-quest) once it has ended                     | `bun run resolve` |
 
@@ -39,7 +39,7 @@ Two lists must agree.
 </Callout>
 
 <Callout type="info">
-  The admin check in the app only hides pages. The real rule is in the readers:
+  The admin check in the app only hides a form. The real rule is in the readers:
   a schedule counts when an admin holds shares on it, and a member counts when
   an admin backs the claim. A wallet that is not an admin can create the same
   claims, and they are ignored.
@@ -62,33 +62,35 @@ Scheduling turns a proposal into a scheduled quest.
 <Steps>
 <Step>
 
-### Open the form
+### Open the proposal
 
-Open `/schedule` with an admin wallet. Any other wallet is sent to the **Quests** page.
+Open its page, `/quests/<term ID>`, with an admin wallet. If the quest is not there yet, propose it first with New proposal, at the top of the menu.
 
 </Step>
 <Step>
 
-### Pick a proposal
+### Press "Schedule this quest"
 
-Only proposals are listed. If the quest is not there yet, propose it first with New proposal, at the top of the menu.
+It is in the panel, on a proposal only. No other wallet sees it.
 
 </Step>
 <Step>
 
 ### Set the start day and the end day
 
-The form suggests the day after the last scheduled quest ends, or today, as the start.
+The form suggests the day after the last scheduled quest ends, or today, as the start. It refuses a last day that has passed, and names a quest that runs on some of the days picked.
 
 </Step>
 <Step>
 
 ### Set the reward and its currency
 
+The reward is a whole amount. If an admin has already claimed one, the form shows it instead of the two fields.
+
 </Step>
 <Step>
 
-### Submit
+### Press "Publish the schedule"
 
 Confirm each transaction in the wallet.
 
@@ -130,27 +132,27 @@ Up to four transactions, in this order. A step with nothing to do is skipped.
 
 If two schedules of a quest were both held, both would be valid for delegates. So the same action that writes a new schedule redeems the admin's shares on the old one. The new schedule is written first and the old one redeemed last.
 
-| Case                                                             | What happens                                                                                                                                                                                    |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Something fails between the deposit and the redemption           | Both schedules stay held. Running the schedule again redeems the old one.                                                                                                                       |
-| **Another** admin still holds a later start or end for the quest | Only the acting admin's own shares are redeemed. The latest instant held wins and the new dates do not count yet. The page stays open and names that admin and the date: ask them to redeem it. |
+| Case                                                             | What happens                                                                                                                                                                                                                      |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Something fails between the deposit and the redemption           | Both schedules stay held. Running the schedule again redeems the old one.                                                                                                                                                         |
+| **Another** admin still holds a later start or end for the quest | Only the acting admin's own shares are redeemed. The latest instant held wins and the new dates do not count yet. The quest's page names that admin to the one whose date is hidden, for as long as it is: ask them to redeem it. |
 
 </Accordion>
 </Accordions>
 
 <Callout type="warn">
-  The form lists proposals only, so the app has no reschedule screen today. The
+  The form is on proposals only, so the app has no reschedule screen today. The
   scheduling service (`scheduleQuest`, `planDateSchedule`) and the seed script
   do reschedule.
 </Callout>
 
-Code: `useQuestWrites().scheduleQuest` in `apps/web/src/quests/ontology.ts`, `planDateSchedule` in `packages/core/src/quests/schedule.ts`, the page in `apps/web/src/routes/schedule.tsx`.
+Code: `useQuestWrites().scheduleQuest` in `apps/web/src/quests/ontology.ts`, `planDateSchedule` in `packages/core/src/quests/schedule.ts`, the form in `apps/web/src/quests/schedule-quest.tsx`, the days it suggests in `packages/core/src/quests/quest-days.ts`.
 
 ## Set the reward
 
 - The reward is the claim `(quest, total cash prize, amount)`, where the amount is an atom labeled like `250 USDC`.
 - The schedule form creates it together with the dates.
-- The app reads a quest's reward from a reward claim that an admin created.
+- The app reads a quest's reward from a reward claim that an admin created. It reads one, so the form never claims a second.
 - The claim only states the total. The split between the three winners is not stored: it comes from the members' votes. See [How it works](/docs/how-it-works).
 
 ## Approve members
@@ -293,9 +295,10 @@ Amounts in wei and block numbers are decimal strings.
 ## Not built yet
 
 <Callout type="warn">
-  Owners are not notified when a delegate votes for them. A Discord bot for that
-  is a brainstorm (`spec/brainstorm/discord-notifications.md`), with open
+  The app tells an owner that a delegate voted for them in their
+  [inbox](/docs/guide/inbox), and sends nothing outside of it. A Discord bot for
+  that is a brainstorm (`spec/brainstorm/discord-notifications.md`), with open
   points. No code and no environment variable exist for it.
 </Callout>
 
-Sources: `spec/CONTEXT.md`, `spec/plan/resolution.md`, `spec/adr/0011`, `spec/adr/0022`, `spec/adr/0068`, `spec/adr/0076`, `spec/brainstorm/discord-notifications.md`, `apps/web/src/routes/schedule.tsx`, `members.tsx`, `apps/web/src/quests/ontology.ts`, `standings.ts`, `admin-route.tsx`, `apps/web/src/members/members.ts`, `packages/core/src/quests/schedule.ts`, `resolution.ts`, `packages/core/scripts/resolve-quest.ts`, `contracts/src/QuestVoteEnforcer.sol`.
+Sources: `spec/CONTEXT.md`, `spec/plan/resolution.md`, `spec/adr/0011`, `spec/adr/0022`, `spec/adr/0068`, `spec/adr/0076`, `spec/adr/0171`, `spec/brainstorm/discord-notifications.md`, `apps/web/src/quests/schedule-quest.tsx`, `ontology.ts`, `standings.ts`, `apps/web/src/routes/members.tsx`, `apps/web/src/members/members.ts`, `packages/core/src/quests/schedule.ts`, `resolution.ts`, `packages/core/scripts/resolve-quest.ts`, `contracts/src/QuestVoteEnforcer.sol`.
