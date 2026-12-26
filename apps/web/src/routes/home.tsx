@@ -2,9 +2,9 @@ import { getCommunity } from "@/home/community.server";
 import { Home } from "@/home/home";
 import { MyHome } from "@/home/my-home";
 import type { HomeTreasury } from "@/home/types";
+import { useOwner } from "@/home/use-owner";
 import { inTime } from "@/lib/in-time.server";
 import { skipQueryChanges } from "@/lib/skip-query-changes";
-import { useAuth } from "@/lib/use-auth";
 import { getTreasury } from "@/treasury/treasury.server";
 
 import type { Route } from "./+types/home";
@@ -37,14 +37,14 @@ export const shouldRevalidate = skipQueryChanges;
  * With a wallet connected, it is theirs.
  */
 export default function App({ loaderData }: Route.ComponentProps) {
-  const { address } = useAuth();
+  const owner = useOwner();
   const { treasury, community } = loaderData;
-  if (address)
+  if (owner)
     return (
       <MyHome
         // another wallet's home starts anew
-        key={address}
-        me={address}
+        key={owner}
+        me={owner}
         treasury={treasury}
         community={community}
       />
