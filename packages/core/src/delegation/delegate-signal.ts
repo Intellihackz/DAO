@@ -1,5 +1,6 @@
 import type { Address } from "viem";
 
+import type { Stage } from "../dao/stage";
 import {
   scoreStandings,
   wei,
@@ -63,10 +64,10 @@ export type SignalQuestData = {
 
 /** The newest ended quests, `count` at most. */
 export function lastEndedQuests<
-  Q extends { id: string; title: string; status: string; endDate: string },
+  Q extends { id: string; title: string; stage: Stage; endDate: string },
 >(quests: readonly Q[], count = SIGNAL_QUESTS): SignalQuest[] {
   return quests
-    .filter((q) => q.status === "past" && q.endDate !== "")
+    .filter((q) => q.stage === "ended" && q.endDate !== "")
     .sort((a, b) => Date.parse(b.endDate) - Date.parse(a.endDate))
     .slice(0, count)
     .map((q) => ({ id: q.id, title: q.title }));

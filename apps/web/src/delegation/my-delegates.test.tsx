@@ -516,3 +516,38 @@ describe("MyDelegates: the editor’s rows (PR #21 review, finding 10)", () => {
     );
   });
 });
+
+describe("MyDelegates: what signing a delegation waits for", () => {
+  const show = (props: { funded: boolean; isKeyless?: boolean }) =>
+    render(
+      <MyDelegates
+        hook={hook}
+        quests={[]}
+        isMember={() => false}
+        memberCount={0}
+        signalSource={{ quests: [], curveId: "1" }}
+        {...props}
+      />,
+    );
+  const asked = () =>
+    screen.queryByText(/before you sign a delegation/)?.textContent;
+
+  it("asks for the setup of a wallet with no voting account", () => {
+    show({ funded: false });
+    expect(asked()).toBe(
+      "Set up and fund your voting account on the Accounts tab before you sign a delegation.",
+    );
+  });
+
+  it("asks only to add this browser when its key is what is missing", () => {
+    show({ funded: false, isKeyless: true });
+    expect(asked()).toBe(
+      "Add this browser on the Accounts tab before you sign a delegation.",
+    );
+  });
+
+  it("asks for nothing once both are there", () => {
+    show({ funded: true });
+    expect(asked()).toBeUndefined();
+  });
+});

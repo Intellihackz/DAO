@@ -4,6 +4,7 @@ import {
   RpcRequestError,
   type Address,
   type Chain,
+  type Hex,
   type HttpTransportConfig,
   type PublicClient,
   type Transport,
@@ -27,6 +28,8 @@ export const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";
 
 /** How long a batch waits for more requests: the reads of one render land in one batch. */
 const BATCH_WAIT_MS = 16;
+/** Calls the Intuition RPC takes in one batch: it refuses all of a longer one, "Invalid Request" (both networks, 2026-12-23). */
+const BATCH_SIZE = 20;
 const RETRIES = 2;
 /** The longest `Retry-After` worth sitting through: two retries, so 10 s at most. viem sleeps as long as told, and the Intuition RPC says 900 s. */
 const MAX_RETRY_WAIT_MS = 5_000;
@@ -98,7 +101,7 @@ export function createDelegationClient(
       contracts: { ...chain.contracts, multicall3: { address: MULTICALL3 } },
     },
     transport: http(url, {
-      batch: { wait: BATCH_WAIT_MS },
+      batch: { wait: BATCH_WAIT_MS, batchSize: BATCH_SIZE },
       retryCount: RETRIES,
       fetchFn: refuseLongWaits(url, fetchFn),
     }),
@@ -121,11 +124,13 @@ export function delegationClient(): PublicClient {
  */
 export function managerKeySubmitter(
   key: Pick<ManagerKey, "privateKey">,
+  onSubmitted?: (hash: Hex) => void,
 ): Submitter {
   const url = INTUITION.chain.rpcUrls.default.http[0];
   return keySubmitter(
     keyAccount(key),
     INTUITION.chain,
     http(url, { retryCount: RETRIES, fetchFn: refuseLongWaits(url) }),
+    onSubmitted,
   );
 }

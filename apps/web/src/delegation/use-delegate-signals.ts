@@ -1,3 +1,4 @@
+import type { Stage } from "@intuition-box/core/dao/stage";
 import {
   delegateSignals,
   lastEndedQuests,
@@ -43,7 +44,7 @@ export function useDelegateSignals({
   quests: ReadonlyArray<{
     id: string;
     title: string;
-    status: string;
+    stage: Stage;
     endDate: string;
   }>;
   delegates: readonly Address[];

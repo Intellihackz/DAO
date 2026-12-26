@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from "react";
 
 import {
+  DAY,
   MIN_VIEW,
   type AxisView,
   type SessionAxis,
@@ -10,8 +11,22 @@ import {
 const MIN_DRAG = 6;
 
 /**
+ * The side margins of both charts' plots, so their time axes line up. The
+ * left one holds the longest name of a lane, "Withdrawn".
+ */
+export const PLOT_SIDES = { left: 68, right: 14 };
+
+/**
+ * What hides an hour under a chart where the column is too narrow for them
+ * all: the days and their noons stay. `t` is counted from the axis's origin,
+ * the start of a day.
+ */
+export const hourOnNarrow = (t: number, axis: Pick<SessionAxis, "origin">) =>
+  (t - axis.origin) % (DAY / 2) === 0 ? "" : "hidden @xl:inline";
+
+/**
  * Selecting a timeframe on a chart: press on the plot, drag, release. The
- * selection is reported in time, read off the chart's axis, so the Overview's
+ * selection is reported in time, read off the chart's axis, so the page's
  * charts can zoom into it together.
  *
  * `plot` gives the plot's left edge and width in the pointer's coordinates

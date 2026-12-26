@@ -37,7 +37,7 @@ export function useMembershipClaims(userAddress?: string) {
       limit: 500,
       orderBy: QUEST_TRIPLES_ORDER_BY,
     },
-    { live: true },
+    { live: true, isOwn: !!userAddress },
   );
 }
 

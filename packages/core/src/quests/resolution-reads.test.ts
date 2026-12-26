@@ -11,6 +11,7 @@ import {
   readSharesAndPrices,
   type ChainReader,
 } from "./resolution-reads";
+import type { GraphqlRequest } from "./schedule";
 
 const addr = (n: number) => getAddress(`0x${n.toString(16).padStart(40, "0")}`);
 const id = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as Hex;
@@ -229,18 +230,24 @@ describe("indexer reads", () => {
     });
   });
 
-  it("refuses a read that may have been cut at the limit", async () => {
-    const row = {
-      term_id: id(1),
-      counter_term_id: id(2),
-      subject: { term_id: id(3), label: null },
-    };
-    await expect(
-      readEntries(respond({ triples: Array(1000).fill(row) }), {
-        questId: id(9),
-        before: "x",
-      }),
-    ).rejects.toThrow(/paginate/);
+  it("reads every entry and every claim, past the rows the indexer returns at once", async () => {
+    const row = (n: number) => ({
+      term_id: id(n),
+      counter_term_id: id(n + 1_000),
+      subject: { term_id: id(n + 2_000), label: null, data: addr(n) },
+    });
+    const rows = Array.from({ length: 260 }, (_, i) => row(i + 1));
+    const paged: GraphqlRequest = async (_q, { limit, offset }) => ({
+      // 250 at most, whatever limit it is asked
+      triples: rows.slice(
+        Number(offset),
+        Number(offset) + Math.min(Number(limit), 250),
+      ),
+    });
+    const entries = await readEntries(paged, { questId: id(9), before: "x" });
+    expect(entries).toHaveLength(260);
+    expect(entries.at(-1)?.tripleId).toBe(id(260));
+    expect(await readMembershipClaims(paged)).toHaveLength(260);
   });
 
   it("keeps membership claims whose subject is an address", async () => {

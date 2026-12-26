@@ -16,10 +16,11 @@ import {
 } from "@intuition-box/core/delegation/voices-carried";
 import { gqlRequest } from "@intuition-box/core/intuition/graphql";
 import { INTUITION_NETWORKS } from "@intuition-box/core/intuition/network";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAddress, type Address } from "viem";
 
 import { accountName } from "@/components/account";
+import { widerRead } from "@/intuition/wider-read";
 
 import {
   DELEGATION_KEY,
@@ -77,6 +78,7 @@ async function readAtlasEverywhere(
 }
 
 const NONE: VoicesCarried = { voices: 0, members: 0 };
+const ATLAS_KEY = ["atlas-signals", "both-networks"];
 /** The indexer's attestations move slowly: kept a few minutes. */
 const ATLAS_QUERY = {
   staleTime: 5 * 60_000,
@@ -113,10 +115,15 @@ export function useDelegateReputation({
     enabled: !!client && deployment.kind === "deployed",
     ...DELEGATION_QUERY,
   });
+  const queryClient = useQueryClient();
+  const wider = () => widerRead<AtlasRows>(queryClient, ATLAS_KEY, shown);
   const atlas = useQuery({
-    queryKey: ["atlas-signals", "both-networks", shown],
+    queryKey: [...ATLAS_KEY, shown],
     queryFn: () => readAtlasEverywhere(shown),
     enabled: shown.length > 0,
+    // rows about others are left out when they are counted
+    initialData: () => wider()?.data,
+    initialDataUpdatedAt: () => wider()?.readAt,
     ...ATLAS_QUERY,
   });
 

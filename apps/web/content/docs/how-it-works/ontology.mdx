@@ -41,7 +41,7 @@ On a quest, staking FOR or AGAINST an entry's claim is the vote.
 | `(value, is value of, intuition.box)`             | Anyone                             | Existing                          | A value proposed for the DAO. Stakes FOR and AGAINST rank the values.                                                       |
 | `(budget line, is budget line of, intuition.box)` | Anyone                             | Existing                          | A line members ask the monthly budget to pay for. Each line's net stake gives its share of the split members ask for.       |
 
-The last two are not about quests. They are the DAO's other claims, with the same shape as a membership: the item is the subject and the DAO's atom is the object. Their stakes weigh by TRUST, with no count of one voice per member, and no delegation carries them: the enforcer accepts deposits on quest entries only. See [Values](/docs/guide/values) and [Budget](/docs/guide/budget).
+The last two are not about quests. They are the DAO's other claims, with the same shape as a membership: the item is the subject and the DAO's atom is the object. Their stakes weigh by TRUST, and the values also show the members' vote, which counts each member once. No delegation carries them: the enforcer accepts deposits on quest entries only. See [Values](/docs/guide/values) and [Budget](/docs/guide/budget).
 
 ## The atoms
 
@@ -152,7 +152,7 @@ The admin's shares from the quest's earlier `starts_on` and `ends_on` triples, s
 </Step>
 </Steps>
 
-Only the acting admin's own shares are withdrawn. If another admin still holds a later schedule, that one stays in force: the app and the contract take the latest instant an admin holds. The scheduling screen names the admins concerned so the acting admin can ask them to withdraw.
+Only the acting admin's own shares are withdrawn. If another admin still holds a later schedule, that one stays in force: the app and the contract take the latest instant an admin holds. The quest's page names that admin to the one whose dates are hidden, so they can ask for the later ones to be withdrawn.
 
 <Callout type="info">
   Quests scheduled before timestamp atoms existed keep their older dates, pinned
@@ -232,4 +232,4 @@ All described in [Publication](/docs/how-it-works/publication):
 | `(wallet, has delegation manager, signed manager link)` | The wallet's delegation account, with the proof.         |
 | `(wallet, has voting account, voting account)`          | The wallet's voting account.                             |
 
-Sources: `spec/plan/quest-ontology.md`; `spec/CONTEXT.md`; ADRs 0002, 0008, 0009, 0010, 0011, 0075; `packages/core/src/quests/constants.ts`, `schedule.ts`, `membership.ts`, `score-standings.ts`; `apps/web/src/quests/ontology.ts`; `apps/web/src/members/members.ts`; `spec/plan/dao-app.md` (D6, D7, D8, D10); `packages/core/src/dao/claims.ts`, `budget.ts`; `apps/web/src/dao/dao-claims.ts`; `packages/core/deployments/13579.json`.
+Sources: `spec/plan/quest-ontology.md`; `spec/CONTEXT.md`; ADRs 0002, 0008, 0009, 0010, 0011, 0075, 0171; `packages/core/src/quests/constants.ts`, `schedule.ts`, `membership.ts`, `score-standings.ts`; `apps/web/src/quests/ontology.ts`; `apps/web/src/members/members.ts`; `spec/plan/dao-app.md` (D6, D7, D8, D10); `packages/core/src/dao/claims.ts`, `budget.ts`; `apps/web/src/dao/dao-claims.ts`; `packages/core/deployments/13579.json`.

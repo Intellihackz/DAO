@@ -42,6 +42,29 @@ if (typeof window !== "undefined" && !("ResizeObserver" in window)) {
   });
 }
 
+// jsdom has no screen, so no media query matches, as on the server.
+if (typeof window !== "undefined" && !window.matchMedia) {
+  Object.defineProperty(window, "matchMedia", {
+    value: (media: string) => ({
+      media,
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    }),
+    writable: true,
+  });
+}
+
+// jsdom lays nothing out, so an item brought into sight stays where it is.
+if (typeof window !== "undefined") Element.prototype.scrollIntoView = () => {};
+
+// jsdom captures no pointer, which a slider does as one presses it.
+if (typeof window !== "undefined") {
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+  Element.prototype.hasPointerCapture = () => false;
+}
+
 afterEach(() => {
   cleanup();
 });

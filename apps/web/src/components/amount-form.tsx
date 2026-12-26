@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from "react";
 
-import { Input } from "@waveso/ui/input";
-
 import { parseAmount } from "./amount";
+import { AmountInput } from "./amount-input";
 import { Field, SubmitButton, TxError } from "./forms";
 import { useTxAction } from "./use-tx-action";
 
@@ -38,13 +37,13 @@ export function AmountForm({
     <form onSubmit={onSubmit} className="mt-3 flex flex-wrap items-end gap-3">
       <div className="w-40">
         <Field id={id} label={label}>
-          <Input
+          <AmountInput
             id={id}
-            inputMode="decimal"
             className="font-mono"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            aria-invalid={!!parsed.problem}
+            onValueChange={setAmount}
+            // an empty field waits for an amount, it isn't wrong
+            aria-invalid={!!amount && !!parsed.problem}
             aria-describedby={parsed.problem ? hintId : undefined}
           />
         </Field>

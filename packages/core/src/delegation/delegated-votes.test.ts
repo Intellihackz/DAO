@@ -1,14 +1,8 @@
 // @vitest-environment node
-import {
-  encodeAbiParameters,
-  encodeEventTopics,
-  getAddress,
-  type Address,
-  type Hex,
-  type PublicClient,
-} from "viem";
+import { getAddress, type Address, type Hex, type PublicClient } from "viem";
 import { describe, expect, it } from "vitest";
 
+import { redeemedLog } from "../test/redeemed-log";
 import {
   castByOf,
   delegatedTxHashes,
@@ -22,9 +16,7 @@ import {
   votingAccountTxHashes,
   type DelegatedSignal,
 } from "./delegated-votes";
-import { FRAMEWORK } from "./framework";
 import { deriveManagers } from "./manager-attribution";
-import { REDEEMED_DELEGATION } from "./redeemed-votes";
 
 // the shape of the indexer rows of tx 0x0bc4…c5189 on 13579 (ADR 0020)
 const VOTING_ACCOUNT = "0x2c2fD7d0292f0f51138621dF21C2B0ED02743197";
@@ -133,30 +125,6 @@ const TX_V2: Hex = `0x${"c2".repeat(32)}`;
 const TX_OWN: Hex = `0x${"c3".repeat(32)}`;
 const TX_UNKNOWN: Hex = `0x${"c4".repeat(32)}`;
 const TX_FAIL: Hex = `0x${"c5".repeat(32)}`;
-
-/** A `RedeemedDelegation` log as the DelegationManager emits it (framework v1.3.0). */
-function redeemedLog(
-  rootDelegator: Address,
-  redeemer: Address,
-  address: Address = FRAMEWORK.delegationManager,
-) {
-  const topics = encodeEventTopics({
-    abi: [REDEEMED_DELEGATION],
-    eventName: "RedeemedDelegation",
-    args: { rootDelegator, redeemer },
-  });
-  const data = encodeAbiParameters(REDEEMED_DELEGATION.inputs.slice(2), [
-    {
-      delegate: redeemer,
-      delegator: rootDelegator,
-      authority: `0x${"ff".repeat(32)}`,
-      caveats: [],
-      salt: 1n,
-      signature: "0x",
-    },
-  ]);
-  return { address, topics, data };
-}
 
 /** The chain boundary: each hash's receipt, sent by the browser key (ADR 0032), with its logs. */
 function receiptClient(

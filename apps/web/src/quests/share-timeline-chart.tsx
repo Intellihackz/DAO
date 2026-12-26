@@ -7,10 +7,8 @@ import {
 } from "@intuition-box/core/quests/session-axis";
 import type { ShareTimeline } from "@intuition-box/core/quests/share-timeline";
 
-import { useTimeBrush } from "./use-time-brush";
+import { hourOnNarrow, PLOT_SIDES, useTimeBrush } from "./use-time-brush";
 
-const eyebrow =
-  "font-sans text-xs font-medium uppercase tracking-widest text-subtle";
 /**
  * One color per entry, in a fixed order (the order the entries were
  * submitted), so an entry keeps its color whatever its rank. Eight of Wave
@@ -27,11 +25,11 @@ const COLORS = [
   "var(--wave-purple-500)",
   "var(--wave-red-500)",
 ];
-/** The card behind the chart: dots are cut out of the lines in its color. */
-const SURFACE = "var(--surface)";
+/** The page behind the chart: dots are cut out of the lines in its color. */
+const GROUND = "var(--foundation)";
 
 const HEIGHT = 260;
-const M = { top: 22, right: 14, bottom: 26, left: 40 };
+const M = { top: 22, bottom: 26, ...PLOT_SIDES };
 
 const pct = (share: number) =>
   `${(Math.round(share * 1000) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
@@ -57,7 +55,7 @@ export function ShareTimelineChart({
   start: Date;
   end: Date;
   timeZone?: string;
-  /** the timeframe the reader zoomed into, shared with the Overview's other chart */
+  /** the timeframe the reader zoomed into, shared with the page's other chart */
   view?: AxisView | null;
   /** a timeframe was selected by dragging on the plot (null: back to the whole session) */
   onView?: (view: AxisView | null) => void;
@@ -104,7 +102,7 @@ export function ShareTimelineChart({
   // the lines on the plot: the scale follows them, so hiding an outlier spreads the others
   const series = drawable.filter((s) => !hiddenIds.has(s.id));
 
-  // the time axis the Overview's charts share: it starts on the day of the first change, and squeezes the days to come
+  // the time axis the page's charts share: it starts on the day of the first change, and squeezes the days to come
   const axis = sessionAxis({
     start,
     end,
@@ -345,7 +343,7 @@ export function ShareTimelineChart({
                     x={x(d.getTime())}
                     y={HEIGHT - 8}
                     textAnchor={d.getTime() === t0 ? "start" : "middle"}
-                    className={`text-xs ${startsDay(d) ? "fill-muted" : "fill-subtle font-mono tabular-nums"}`}
+                    className={`text-xs ${hourOnNarrow(d.getTime(), axis)} ${startsDay(d) ? "fill-muted" : "fill-subtle font-mono tabular-nums"}`}
                   >
                     {startsDay(d) ? dayLabel(d) : hourLabel(d)}
                   </text>
@@ -486,7 +484,7 @@ export function ShareTimelineChart({
                   cy={y(first.shares[s.id] ?? 0)}
                   r={3}
                   fill={s.color}
-                  stroke={SURFACE}
+                  stroke={GROUND}
                   strokeWidth={1.5}
                 />
               );
@@ -499,7 +497,7 @@ export function ShareTimelineChart({
                 cy={y(final.shares[s.id] ?? 0)}
                 r={4}
                 fill={s.color}
-                stroke={SURFACE}
+                stroke={GROUND}
                 strokeWidth={2}
               />
             ))}
@@ -511,7 +509,7 @@ export function ShareTimelineChart({
                   cy={y(at.shares[s.id] ?? 0)}
                   r={4}
                   fill={s.color}
-                  stroke={SURFACE}
+                  stroke={GROUND}
                   strokeWidth={2}
                 />
               ))}
@@ -603,9 +601,7 @@ export function ShareTimelineChart({
         </tbody>
       </table>
 
-      <p
-        className={`mt-3 tracking-normal normal-case ${eyebrow.replace("uppercase ", "").replace("tracking-widest ", "")}`}
-      >
+      <p className="mt-3 text-xs leading-relaxed text-muted">
         {hidden > 0 &&
           `${hidden} more entr${hidden > 1 ? "ies are" : "y is"} not drawn: the eight with the highest final share are. `}
         {!zoomed &&

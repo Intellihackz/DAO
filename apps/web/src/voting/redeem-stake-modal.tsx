@@ -10,13 +10,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@waveso/ui/dialog";
-import { Input } from "@waveso/ui/input";
 import { toast } from "@waveso/ui/toast";
 import { formatEther, type Hex } from "viem";
 
 import { parseAmount } from "@/components/amount";
-import { refreshAfterTx } from "@/intuition/indexer";
+import { AmountInput } from "@/components/amount-input";
+import { readHeldAgain } from "@/intuition/indexer";
 import { useMultivault } from "@/intuition/multivault";
+
+import { useCatchUp } from "./use-catch-up";
+import { useHeldCheck } from "./use-held-check";
 
 interface RedeemStakeModalProps {
   isOpen: boolean;
@@ -29,6 +32,8 @@ interface RedeemStakeModalProps {
   /** user's shares in `termId` (wei string) */
   totalShares: string;
   currency?: string;
+  /** It landed; the page shows it a moment later. */
+  onRedeemed: () => void;
 }
 
 export function RedeemStakeModal({
@@ -39,17 +44,24 @@ export function RedeemStakeModal({
   userAddress,
   totalShares,
   currency = INTUITION.currencySymbol,
+  onRedeemed,
 }: RedeemStakeModalProps) {
   // the amount as typed: parsed with parseEther, never through a float
   const [typed, setTyped] = useState(() => formatEther(maxStakeWei));
-  // each opening starts on the whole position
+  const amount = parseAmount(typed);
+  // it opens on the whole position, and follows what that is worth until
+  // another amount is typed
   const [openedOn, setOpenedOn] = useState({ isOpen, maxStakeWei });
   if (openedOn.isOpen !== isOpen || openedOn.maxStakeWei !== maxStakeWei) {
     setOpenedOn({ isOpen, maxStakeWei });
-    if (isOpen) setTyped(formatEther(maxStakeWei));
+    const isWhole = !openedOn.isOpen || amount.wei === openedOn.maxStakeWei;
+    if (isOpen && isWhole) setTyped(formatEther(maxStakeWei));
   }
-  const amount = parseAmount(typed);
   const { redeem, isPending: awaitingWallet } = useMultivault();
+  const checkHeld = useHeldCheck();
+  // Until the page shows what was sent, this would redeem it once more.
+  const { behind, follow } = useCatchUp();
+  const isBehind = behind.has(termId);
   const [isRedeeming, setIsRedeeming] = useState(false);
   const queryClient = useQueryClient();
 
@@ -72,6 +84,8 @@ export function RedeemStakeModal({
       return;
     }
 
+    // it stays open only to try again what the wallet refused
+    let isOver = true;
     try {
       setIsRedeeming(true);
       // the same part of the shares as of the value, in whole numbers; all of it is "max"
@@ -80,10 +94,16 @@ export function RedeemStakeModal({
           ? "max"
           : (shares * amount.wei) / maxStakeWei;
 
-      const { hash } = await redeem(termId, sharesToRedeem);
+      await checkHeld([{ termId, shares }]);
+      isOver = false;
+      await redeem(termId, sharesToRedeem, undefined, {
+        onSubmitted: (hash) => {
+          isOver = true;
+          follow({ hash, before: [{ termId, shares }] });
+        },
+      });
       toast.success("Stake redeemed");
-      onClose();
-      await refreshAfterTx(queryClient, [hash]);
+      onRedeemed();
     } catch (error) {
       console.error("Error redeeming stake:", error);
       toast.error(
@@ -91,8 +111,11 @@ export function RedeemStakeModal({
           ? ((error as { shortMessage?: string }).shortMessage ?? error.message)
           : "Redeem failed",
       );
+      // it may be the page that is behind
+      void readHeldAgain(queryClient);
     } finally {
       setIsRedeeming(false);
+      if (isOver) onClose();
     }
   };
 
@@ -105,6 +128,7 @@ export function RedeemStakeModal({
     !userAddress ||
     userAddress === "undefined" ||
     isPending ||
+    isBehind ||
     !!amount.problem ||
     amount.wei > maxStakeWei;
 
@@ -122,11 +146,10 @@ export function RedeemStakeModal({
             <label htmlFor="redeem-amount" className="text-sm font-medium">
               Amount to redeem ({currency})
             </label>
-            <Input
+            <AmountInput
               id="redeem-amount"
-              inputMode="decimal"
               value={typed}
-              onChange={(e) => setTyped(e.target.value)}
+              onValueChange={setTyped}
               aria-invalid={!!amount.problem || amount.wei > maxStakeWei}
               className="mt-1"
             />
@@ -159,7 +182,11 @@ export function RedeemStakeModal({
               Cancel
             </Button>
             <Button onClick={handleRedeem} disabled={isDisabled}>
-              {isPending ? "Redeeming…" : "Redeem stake"}
+              {isPending
+                ? "Redeeming…"
+                : isBehind
+                  ? "Syncing your stake…"
+                  : "Redeem stake"}
             </Button>
           </div>
         </div>

@@ -257,8 +257,8 @@ How it went:
   take `accent`. Charts and the delegation graph draw with Wave UI's palette variables.
 - **Controls.** What each page built by hand is a Wave UI component now: filters are
   `ToggleGroup`s, pickers `Select`s and `Combobox`es, the operations panel a `Dialog`, pills
-  `Button`s and `Badge`s. Links that look like buttons take `buttonVariants` on a real `<a>`,
-  since Wave UI's `Button` rendered as a link adds `role="button"`. The account picker is
+  `Button`s and `Badge`s. Links that look like buttons are the app's `ButtonLink`, a real
+  `<a>`, since Wave UI's `Button` rendered as a link adds `role="button"`. The account picker is
   Wave UI's `Combobox`: it keeps what is typed, so an address the indexer doesn't know still
   counts, and shows a picked account's name with its short address beside it.
 - **`packages/ui`.** `ModalLayout` moved there. `DelegateCard` stays in the app: it needs the

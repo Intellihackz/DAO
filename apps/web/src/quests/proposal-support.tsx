@@ -1,11 +1,11 @@
-import { Link } from "react-router";
+import { StakeOnOne } from "@/voting/stake-on-one";
 
-import { QUEST_COLLECTION } from "@intuition-box/core/quests/constants";
+import { useQuestSupport } from "./use-quest-support";
 
-import { StakeDistribution } from "@/voting/stake-distribution";
-
-import { useAtomIdByLabel } from "./ontology";
-import { useQuestTriples } from "./use-quest-triples";
+export interface ProposalSupportProps {
+  questId: string;
+  userAddress?: string;
+}
 
 /**
  * Stake on a proposal's claim (quest, best of, Intuition.box Quest): FOR to
@@ -14,54 +14,25 @@ import { useQuestTriples } from "./use-quest-triples";
 export function ProposalSupport({
   questId,
   userAddress,
-}: {
-  questId: string;
-  userAddress?: string;
-}) {
-  const collection = useAtomIdByLabel(QUEST_COLLECTION);
-  const { triplesData, loading } = useQuestTriples({
-    questId: collection.data ?? undefined,
-    userAddress,
-  });
-  const claim = triplesData && {
-    ...triplesData,
-    triples: triplesData.triples.filter((t) => t.subject?.term_id === questId),
-  };
-
+}: ProposalSupportProps) {
+  const { claims, isLoading } = useQuestSupport(userAddress);
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold text-contrast">
-            Support this proposal
-          </h2>
-          <p className="mt-1 max-w-prose text-base leading-relaxed text-muted">
-            Stake FOR if you want this to be the next quest, AGAINST if not. The
-            most supported proposals get scheduled.
-          </p>
-        </div>
-        <Link
-          to="/proposals"
-          className="text-sm text-primary hover:text-primary/80"
-        >
-          Compare all proposals →
-        </Link>
-      </div>
-      <div className="mt-4">
-        {collection.isLoading || loading ? (
-          <p className="py-6 text-muted">Loading…</p>
-        ) : claim?.triples.length ? (
-          <StakeDistribution
-            embedded
-            triplesData={claim}
-            userAddress={userAddress}
-          />
-        ) : (
-          <p className="py-6 text-muted">
-            This proposal’s claim couldn’t be found.
-          </p>
-        )}
-      </div>
-    </div>
+    <StakeOnOne
+      title="Should this be a next quest?"
+      intro="Stake FOR if you think so, AGAINST if not. The most supported proposals get scheduled."
+      claims={
+        claims && {
+          ...claims,
+          triples: claims.triples.filter((t) => t.subject?.term_id === questId),
+        }
+      }
+      isLoading={isLoading}
+      missing="This proposal’s claim couldn’t be found."
+      compare={{
+        href: "/quests?stage=proposed",
+        label: "See every proposal",
+      }}
+      userAddress={userAddress}
+    />
   );
 }

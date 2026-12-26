@@ -1,6 +1,10 @@
 # The DAO, its content types and one composer
 
-Status: brainstorm, 2026-12-11. Owners: Saulo (product, words, navigation), with Jeremie.
+Status: brainstorm, 2026-12-11, being built. The shell (phase 2) and the composer (phase 3) are
+built, without the prefilled `?new=` fields. The view engine (phase 4) holds
+the quests, the members, the values and the budget lines. The item page (phase 5) holds the quests,
+the values and the budget lines. The inbox (phase 6) is built. Owners: Saulo (product, words,
+navigation), with Jeremie.
 Related: [CONTEXT.md](../CONTEXT.md), [plan/quest-ontology.md](../plan/quest-ontology.md),
 [brainstorm/discord-notifications.md](discord-notifications.md), ADR 0098 (on-chain names keep
 their old word), and the information architecture item in
@@ -81,13 +85,16 @@ the same with stages.
 | Stage | Means | Quest | Membership | Entry |
 |---|---|---|---|---|
 | Proposed | put forward, not decided | on the list, not scheduled | nominated | submitted |
-| Scheduled | decided, not running yet | upcoming | (skipped) | (skipped) |
+| Upcoming | decided, not running yet | scheduled, its week to come | (skipped) | (skipped) |
 | Live | running | its session | a member | in the vote |
 | Ended | done | winners and payout | left, or removed | ranked, maybe a winner |
 | Declined | decided against, or withdrawn | (open point 3) | not approved | (none) |
 
 A proposal is the first stage of any content type, not a content type of its own. "Proposals"
 stops being a page.
+
+The second stage was first called Scheduled here. It is Upcoming, since the glossary's scheduled
+quest is any quest with dates, the live and the ended ones too.
 
 ### Words to settle first
 
@@ -144,6 +151,24 @@ A dialog over the current page, in Wave UI's `Dialog`.
 
 A toast with a link to the new item, and the composer closes, unless "create another" is on.
 
+### Built (2026-12-11)
+
+- **Drafts.** One draft in this browser, with the fields of every content type. A quest proposal
+  and an entry share the title and the description, so switching between them keeps both. A value
+  and a budget line have fields of their own, their stake included (2026-12-23).
+  Publishing forgets the fields its type used, and keeps the entry's quest and the nomination's
+  stake for the next one.
+- **The frame.** Every content type's form sits in one frame, with what publishing does above the
+  button, written from the fields as they are typed, "Create another" and `⌘↵` (Ctrl Enter).
+- **The publish runs in the composer**, not in the form, so closing the composer while the wallet
+  signs loses nothing. A failure after it closed comes as a notice.
+- **The notice.** Once the transactions are mined, the composer closes (unless "Create another" is
+  on) and a notice says the graph is indexing the item, then links to it.
+- **Not yet.** Prefilled fields from a link (`?new=quest&title=…`) wait for a decision, since a
+  link that replaces a draft loses what was typed, and one that is ignored when a draft exists
+  surprises. The fields as a row of pills, and one zod schema per content type, wait for the
+  registry.
+
 ## Views
 
 One list engine shows every content type, the way Linear shows every issue.
@@ -158,6 +183,48 @@ One list engine shows every content type, the way Linear shows every issue.
   list.
 - **Views across content types.** "To decide" gathers every proposal of every content type, for
   members and admins, as Linear's triage does. "Mine" gathers what I proposed, backed or voted on.
+
+### Built (2026-12-22)
+
+- **Quests are the first content type on it**, at `/quests`. `/proposals` leads to
+  `/quests?stage=proposed`, and the menu has one item where it had two.
+- **The list is the default** (open point 5). What runs now comes first, as in Linear, then what
+  is to come, the proposals and the ended ones. An empty stage is left out of the list and keeps
+  its column on the board.
+- **What comes first in a stage** is what comes next there. The soonest to end is first among the
+  live ones, the soonest to start among the upcoming ones, the most supported among the proposals,
+  and the last to have ended among the ended ones. "Most support" and "Newest" order every stage
+  the same way.
+- **The support of a proposal shows in its row**, FOR against AGAINST. A side nobody holds counts
+  as no stake, although MultiVault locks a few wei in it when the claim is created.
+- **Nothing of the Proposals page is lost.** "Stake on several", beside Proposed, opens its
+  sliders, to split one amount between the proposals.
+- **The address keeps the stage, the search, whose quests, the layout and the order.** Changing
+  them asks the server nothing.
+- **`J` and `K`** move through the items.
+- **The page's hero and its three steps are gone**, so the quests start near the top. The guide's
+  "How a week goes" tells the steps.
+- **The members are on it too** (2026-12-23, ADR 0143), at `/members`. A content type gives the view
+  its own words, so a nomination is Nominated where a quest is Proposed, and a member is under
+  Members where a quest is Live. It also gives its stages, what comes first in each, and what
+  stands before a title, a face here.
+- **A person has a page**, `/members/<address>`, the first item page of a content type other than
+  quests. It holds what others say of them, what they did on quests, and the staking on their
+  membership.
+- **The values and the budget lines are on it** (2026-12-23, ADR 0144), at `/values` and in the last
+  part of `/budget`. They have one stage, so there is none to pick. A row says what its item means
+  under its name. A value shows the members' vote beside everyone's stakes, and can be ordered by
+  it. A budget line shows the dollars its support asks for.
+- **Space peeks at an item** (2026-12-23, ADR 0173), whose page shows in a panel beside the list or the
+  board. It works for every content type, and shows what the list has read already, so `J` and `K` go
+  through the proposals as fast as one reads.
+- **Everything else the app lists is on it** (2026-12-26, ADR 0180), the activity, the inbox, the
+  delegations, the treasury's transfers, the delegates one picks and the voices one carries. Each page
+  names its groups, a day, a month or a person where these have a stage. Cards are a third layout, and a
+  page may draw what it lists, as the graph of the delegations.
+- **Not yet.** Filters by proposer's name and by my votes. The members' vote on the proposals and the
+  nominations, where a member's old stakes on quests that ended would count too. The views across
+  content types.
 
 ## The item page
 
@@ -174,8 +241,30 @@ One layout for every content type, as Linear's issue page.
   set the reward, Decline) sits in the panel of a proposed item, so "Schedule a quest" leaves the
   menu.
 
-Today's quest tabs (Overview, Vote, Details, Activity) become sections of that one page, or stay
-as tabs (open point 4).
+The quest's tabs (Overview, Vote, Details, Activity) are sections of that one page (open point 4,
+ADR 0174).
+
+### Started (2026-12-23)
+
+- **A value and a budget line have the page**, with the main column and the properties panel. On a
+  narrow column the panel comes between what the item is and what one does with it.
+- **Staking on one item is a side and an amount** (ADR 0145), on the quest proposal's and the
+  person's pages too.
+- **A vote is sent as it is shown, or not at all** (ADR 0175), on one item as on several. The total
+  scales the split and never moves it, and a stake under the minimum says so before anything is
+  signed.
+- **A quest is one page** (ADR 0174), with the sections its stage calls for, and the activity from its
+  proposal on.
+- **An admin schedules a proposal in its panel** (ADR 0171), with its days and its reward, so nothing in
+  the menu is for admins only any more.
+- **A person is on the same layout** (ADR 0143), with the question first on a nomination and last on a
+  member. The names on it lead to other people's pages. What others say of them is the one detailed view
+  of a person, which "My delegates" opens in a dialog, and the peek shows beside the people one picks.
+- **The browser's tab names the item.**
+- **Every item has its activity** (ADR 0170), and `/activity` holds the whole DAO's by day, or one
+  type's. One transaction is one line, and an admin's stake on a membership reads "approved".
+- **The activity says who scheduled a quest, and who won it** (ADR 0172), from the vote at its close.
+- **Not yet.** Changing the dates of a quest that is already scheduled.
 
 ## The command menu
 
@@ -191,6 +280,13 @@ The shortcuts show in the menu beside each line, with Wave UI's `Kbd`. `C` opens
 `⌘K` the menu and `/` search. `G` then a letter goes somewhere (`G Q` quests, `G M` members), `J`
 and `K` move in a list, and `?` lists them all.
 
+### Built (2026-12-24)
+
+- **Go to, create and find a quest**, and every shortcut above (ADR 0177). `/` goes to the search of
+  the list on the page, and opens the menu where there is none. A letter that acts by itself can be
+  turned off in the list `?` opens.
+- **Not yet.** People in the search, and the actions (the wallet, the theme, copy my address).
+
 ## The inbox
 
 What needs me, as in Linear's inbox. A delegate cast for me and I can still change it. The last
@@ -198,6 +294,18 @@ day of a session opened, which is mine alone. A proposal I backed was scheduled 
 entry I backed won. Someone nominated me, or I was approved. A delegation I hold is about to
 expire. The same events feed the Discord bot of
 [brainstorm/discord-notifications.md](discord-notifications.md), so they are read once.
+
+### Built (2026-12-25)
+
+- **It is at `/inbox`** (ADR 0179), under Search in the menu with the number of unread lines, and `G I`. One line
+  per item says the last thing that happened and what one can still do. It is a view as the other lists are
+  (ADR 0180), by how recent the lines are, with a tab for the unread ones.
+- **All of the above is in it**, and the voices one is given, the time delegates can vote, the stakes on what one
+  proposed, and for an admin what waits to be decided.
+- **What is read is kept in the browser**, and being on an item's page reads its line.
+- **The rules are in `packages/core`** (`dao/inbox.ts`), for the Discord bot to tell the same news.
+- **Not yet.** Declined, which nothing can be yet (open point 3), and delegations about to expire, since nobody
+  can set an end date in the app.
 
 ## Navigation
 
@@ -224,7 +332,8 @@ No `/app`. The app is the site.
 |---|---|
 | `/` | Home, the DAO now |
 | `/quests` | the quests view, with its filters in the query |
-| `/quests/<term ID>` | one quest, with its sections (`/quests/<term ID>/vote` while tabs stay) |
+| `/quests/<term ID>` | one quest, with its sections (`#entries`, `#results`, `#activity`) |
+| `/members/<address>` | one person, and their membership |
 | `/members`, `/delegations`, `/activity`, `/inbox`, `/profile` | the other views |
 | `/docs` | the documentation, as today |
 | any address with `?new=<content type>` | the composer, over that page |
@@ -290,12 +399,14 @@ One source of truth per idea, as `CLAUDE.md` asks.
    name follow.
 3. **Declined.** Whether a proposal can be declined on-chain (an admin's AGAINST stake, or a claim
    of its own), or simply stays proposed. Linear's canceled has no equivalent today.
-4. **The item page.** One page with sections, as Linear's (recommended), or today's tabs.
-5. **The list's default.** Compact rows, as Linear's (recommended for proposals), or today's
-   quest cards, and whether the board is the default for quests.
+4. **The item page.** One page with sections, as Linear's, or today's tabs. Settled on 2026-12-23,
+   one page (ADR 0174).
+5. **The list's default.** Compact rows, as Linear's, or the quest cards there were, and whether
+   the board is the default for quests. Built as compact rows, to confirm.
 6. **The wallet.** At the bottom of the sidebar, with the account's face and menu (recommended),
    or in the top bar as today.
-7. **All claims.** The developers' docs (recommended), a tools page, or removed.
+7. **All claims.** The developers' docs, a tools page, or removed. Settled on 2026-12-25, removed. No
+   page led to it, and each claim is voted on where it belongs. Its address leads to the quests.
 8. **Short identifiers.** Linear's `ENG-123` comes from a counter. Ours are term IDs, and a
    counter would be a second key the graph doesn't hold. The readable slug covers most of the
    need.

@@ -25,7 +25,7 @@ export function MemberBreakdown({
     .sort((a, b) => b[1] - a[1]);
   return (
     <div className="border-t border-edge pt-3">
-      <p className="font-sans text-xs font-medium tracking-widest text-subtle uppercase">
+      <p className="text-sm font-medium text-muted">
         Members’ votes{rows.length > 0 && ` (${rows.length})`}
       </p>
       {rows.length === 0 ? (

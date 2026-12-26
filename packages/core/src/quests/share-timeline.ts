@@ -18,7 +18,8 @@ export type TimelineEvent = {
   withdrawnAmount?: bigint;
   at: Date;
   account: { id: string };
-  submission: { id: string; label: string };
+  /** the entry */
+  item: { id: string; label: string };
   amount: bigint;
 };
 
@@ -78,19 +79,19 @@ export function shareTimeline(
 
   const points: ShareTimeline["points"] = [{ at: start, ...snapshot() }];
   for (const e of ordered) {
-    const fresh = !known.has(e.submission.id);
+    const fresh = !known.has(e.item.id);
     const at = e.at.getTime() < start.getTime() ? start : e.at;
     if (fresh) {
-      known.add(e.submission.id);
+      known.add(e.item.id);
       entries.push({
-        id: e.submission.id,
-        label: e.submission.label,
+        id: e.item.id,
+        label: e.item.label,
         since: at,
       });
     }
     const who = e.account.id.toLowerCase();
     if (isMember.has(who)) {
-      const stake = stakeOf(who, e.submission.id);
+      const stake = stakeOf(who, e.item.id);
       const side = e.side ?? "for";
       if (e.kind === "submitted") stake.for += e.amount;
       else if (e.kind === "voted") stake[side] += e.amount;

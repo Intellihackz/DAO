@@ -43,52 +43,55 @@ A GitHub issue, a Discord post or a document. It should state the rules, the exp
 
 ### Open "New proposal", at the top of the menu, and fill in the form
 
-| Field                  | What to enter                                                                                                         |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Quest title            | Short and specific, 3 to 80 characters.                                                                               |
-| What to do             | One or two sentences: the task, the expected work, and why it helps the DAO. More than 10 characters and at most 600. |
-| Brief                  | The full link to the brief.                                                                                           |
-| Cover image (optional) | A public link to an image.                                                                                            |
+| Field                  | What to enter                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Quest title            | Short and specific, 3 to 80 characters.                                                                                |
+| What to do             | One or two sentences on the task, the expected work and why it helps the DAO. More than 10 characters and at most 600. |
+| Brief                  | The full link to the brief.                                                                                            |
+| Cover image (optional) | A public link to an image.                                                                                             |
 
 </Step>
 <Step>
 
-### Read the box "What gets published"
+### Read what publishing does
 
-It shows the claim that will be created: your quest, "best of", "Intuition.box Quest".
+The line above the button shows the claim it creates, with your quest, "best of" and "Intuition.box Quest".
 
 </Step>
 <Step>
 
-### Press "Publish the proposal" and confirm in your wallet
+### Press "Publish the proposal", or ⌘↵ (Ctrl Enter), and confirm in your wallet
 
-Up to two wallet transactions: one creates the quest on Intuition, one creates the claim.
+Up to two wallet transactions, one that creates the quest on Intuition and one that creates the claim.
 
 </Step>
 </Steps>
 
-Once the graph has indexed the proposal, the app opens its page. It is now listed on the **Proposals** page and under the Proposals filter of the **Quests** page.
+A notice confirms it, then links to the proposal once the graph has indexed it. The proposal is then listed on the **Quests** page, under Proposed.
+
+Turn on "Create another" first to keep the composer open for the next one. What you type is kept as a draft in this browser until it is published, so closing the composer loses nothing.
 
 ## Support a proposal
 
 A proposal gathers support like an entry gathers votes: by stakes of TRUST on its claim. Anyone with a wallet can stake.
 
 <Compare>
-<Side title="On the Proposals page">
+<Side title="On the Quests page">
 
-- Every proposal is a card.
-- Stake FOR the ones you want to see next, AGAINST the ones you do not.
-- Same sliders as on a quest's Vote tab. See [Voting on entries](/docs/guide/voting).
+- Proposed lists every proposal, the most supported first, with what is staked FOR and AGAINST.
+- "Stake on several" splits one amount between them, FOR the ones you want to see next and AGAINST the ones you do not.
+- Same sliders as on a quest's entries. See [Voting on entries](/docs/guide/voting).
 
 </Side>
 <Side title="On a proposal's own page">
 
-- The Overview tab has a section "Support this proposal", for that one proposal.
+- "Should this be a next quest?" lets you [stake on it alone](/docs/guide/voting#stake-on-one-item).
+- Its activity tells who proposed it and who backed it.
 
 </Side>
 </Compare>
 
-Once scheduled, a proposal leaves the Proposals page and appears among the quests.
+Once scheduled, a proposal moves to Upcoming, then to Live when its week starts. What you staked on it stays yours, and counts for nothing any more. Its page says how much under "Your stake", with "Redeem now" to take it back.
 
 <Callout type="info">
   The app says that the most supported proposals get scheduled. No rule in the
@@ -98,62 +101,62 @@ Once scheduled, a proposal leaves the Proposals page and appears among the quest
 
 ## How an admin schedules a quest
 
-An admin is a wallet on the app's admin list. Admins see one more page in the menu, **Schedule a quest**.
+An admin is a wallet on the app's admin list. On a proposal's page, the panel gives admins one more button, **Schedule this quest**.
 
 <Steps>
 <Step>
 
-### Pick a proposal in the "Quest" list
+### Open the proposal
 
-Only proposals are listed.
-
-</Step>
-<Step>
-
-### Set "Starts on" and "Ends on"
-
-The form proposes the day after the last scheduled quest ends, or today, as the start, and an end six days later: a seven-day quest. Entries close at the end of the end day.
+The **Quests** page lists them under Proposed, the most supported first.
 
 </Step>
 <Step>
 
-### Set "Total reward" and "Currency"
+### Press "Schedule this quest" and check the days
 
-The form proposes 250 and USDC.
+It suggests the next free week. That is the seven days after the last scheduled quest ends, or the seven days from today. A new "Starts on" moves "Ends on" along, and you can pick another last day. If another quest runs on some of these days, the form says which one.
 
 </Step>
 <Step>
 
-### Press "Schedule the quest" and confirm in the wallet
+### Check "Reward" and "Currency"
 
-Scheduling publishes three claims about the quest: its start, its end and its total reward.
+They start at 250 and USDC. A reward is a whole amount, and it is set once. If an admin has already set it, the form shows it and asks for the days alone.
+
+</Step>
+<Step>
+
+### Press "Publish the schedule" and confirm in the wallet
+
+The lines above the button say when entries open and close, and what the top three share. Scheduling publishes three claims about the quest, for its start, its end and its reward.
 
 </Step>
 </Steps>
 
-Only an admin's claims count, so nobody else can schedule a quest or change its reward.
+Only an admin's claims count, so nobody else can schedule a quest or set its reward.
 
-After scheduling, the quest's status is Upcoming until its start, then Live. See [How a week runs](/docs/guide/a-week).
+Once the graph has the schedule, the page shows the quest as Upcoming until its start, then Live. Its activity says who scheduled it, and for which days. See [How a week runs](/docs/guide/a-week).
 
 <Accordions>
 <Accordion title="Dates, cost and transactions of a schedule">
 
-| Fact                | Detail                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Dates               | Whole days in UTC: 00:00:00 of the start day to 23:59:59 of the end day.                                            |
-| Cost to the admin   | The protocol's minimum deposit, staked on the start claim and on the end claim, and kept while the schedule stands. |
-| Transactions        | Up to four.                                                                                                         |
-| Split of the reward | Not set when scheduling. The top three entries share it in proportion to the members' votes.                        |
+| Fact                | Detail                                                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dates               | Whole days in UTC: 00:00:00 of the start day to 23:59:59 of the end day.                                                                                                                                                       |
+| Cost to the admin   | The creation of the two dates and of the claims, two for the dates and one for the reward, then the protocol's minimum deposit staked on each date and kept while the schedule stands. The form says how much before you sign. |
+| Transactions        | Up to four.                                                                                                                                                                                                                    |
+| Split of the reward | Not set when scheduling. The top three entries share it in proportion to the members' votes.                                                                                                                                   |
 
 </Accordion>
 <Accordion title="Changing a schedule">
 
-- The app has no screen to reschedule a quest: the schedule form lists proposals only.
+- A quest is scheduled while it is a proposal. The app has no screen to change its dates after that.
 - Rescheduling is specified and is done outside the app's screens.
 - When an admin sets new dates, that admin's earlier dates are withdrawn.
-- If another admin still holds a later date for the same quest, the schedule page names that admin and says to ask them to withdraw it. The later date still counts until then.
+- If another admin holds a later date for the same quest, the later date counts until they withdraw it. The quest's page tells the admin whose date it hides who to ask.
 
 </Accordion>
 </Accordions>
 
-Sources: `spec/CONTEXT.md`, `README.md`, `spec/plan/quest-ontology.md`, ADR 0002, ADR 0010, ADR 0011, ADR 0074, ADR 0075, `apps/web/src/routes/propose.tsx`, `apps/web/src/routes/proposals.tsx`, `apps/web/src/routes/schedule.tsx`, `apps/web/src/quests/proposal-support.tsx`, `apps/web/src/quests/schedule-blockers.tsx`, `apps/web/src/quests/ontology.ts`, `packages/core/src/quests/schedule.ts`.
+Sources: `spec/CONTEXT.md`, `README.md`, `spec/plan/quest-ontology.md`, ADR 0002, ADR 0010, ADR 0011, ADR 0074, ADR 0075, ADR 0171, ADR 0172, `apps/web/src/routes/propose.tsx`, `apps/web/src/quests/quests-page.tsx`, `apps/web/src/voting/stake-view.tsx`, `apps/web/src/quests/schedule-quest.tsx`, `packages/core/src/quests/quest-days.ts`, `apps/web/src/quests/proposal-support.tsx`, `apps/web/src/quests/left-stakes.tsx`, `apps/web/src/quests/later-dates.tsx`, `apps/web/src/quests/ontology.ts`, `packages/core/src/quests/schedule.ts`.

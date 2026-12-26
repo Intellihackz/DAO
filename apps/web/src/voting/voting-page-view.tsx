@@ -30,9 +30,15 @@ import { useReorder } from "@/lib/use-reorder";
 import { calculateStakeValue } from "./calculate-stake-value";
 import { ClaimRow } from "./claim-row";
 import { CurrencyToggle } from "./currency-toggle";
+import type { VoteNoteKind, VotePlan } from "./plan-vote";
 import { RedeemStakeModal } from "./redeem-stake-modal";
 import { StakeSlider } from "./stake-slider";
-import { ClaimPosition, type SupportedCurrency, type VoteItem } from "./types";
+import {
+  type ClaimHint,
+  ClaimPosition,
+  type SupportedCurrency,
+  type VoteItem,
+} from "./types";
 
 /** wei string -> display string in TRUST (6 decimals). */
 const formatTVL = (value: string | undefined) => {
@@ -51,11 +57,13 @@ interface VotingPageViewProps {
   tabs: { value: string; label: string }[];
   ethAmount: string;
   setEthAmount: (amount: string) => void;
+  /** Shares are set, of a total that can't be read. */
+  isAmountMissing: boolean;
   totalAbsoluteValue: number;
   resetAllSliders: () => void;
   sortedItems: VoteItem[];
   /** shared-claim line above the list: what a subject is, what FOR / AGAINST mean */
-  claimHint?: { noun: string; stakes: string };
+  claimHint?: ClaimHint;
   /** drag and drop: move a claim to another position on the page */
   onMoveItem?: (id: string, toIndex: number) => void;
   sliderValues: { [key: string]: number };
@@ -67,11 +75,8 @@ interface VotingPageViewProps {
   submitLabel?: string;
   /** live list of the operations being sent (shown above the button) */
   operationsPanel?: ReactNode;
-  /** per-claim description of the pending change (withdrawal, flip, stake) */
-  pendingNotes?: Record<
-    string,
-    { text: string; kind: "withdraw" | "flip" | "add" }
-  >;
+  /** per-claim description of the pending change (withdrawal, flip, stake), or of a stake too small to send */
+  pendingNotes?: VotePlan["notes"];
   handleSubmit: () => void;
   currentPage: number;
   totalPages: number;
@@ -82,11 +87,11 @@ interface VotingPageViewProps {
   currency: SupportedCurrency;
   setDebouncedSliderValues: (values: { [key: string]: number }) => void;
   userAddress: string;
+  /** "Redeem now" took out some of a claim's stake, or all of it. */
+  onRedeemed: (id: string) => void;
   isSubmitting?: boolean;
   /** The vote has ended: same cards and percentages, nothing to move or submit. */
   readOnly?: boolean;
-  /** One claim inside another page: no full-page height, sticky footer or paging. */
-  embedded?: boolean;
   /** Extra content at the bottom of each card (e.g. the members' breakdown). */
   renderExtra?: (item: VoteItem) => ReactNode;
   /** Read-only cards: content beside the percentage (e.g. the entry's reward). */
@@ -94,9 +99,9 @@ interface VotingPageViewProps {
 }
 
 export const VotingPageView = ({
-  embedded = false,
   ethAmount,
   setEthAmount,
+  isAmountMissing,
   totalAbsoluteValue,
   resetAllSliders,
   sortedItems,
@@ -119,6 +124,7 @@ export const VotingPageView = ({
   data,
   currency,
   userAddress,
+  onRedeemed,
   isSubmitting = false,
   readOnly = false,
   renderExtra,
@@ -143,6 +149,7 @@ export const VotingPageView = ({
     const shares = item.userShares ?? "0";
     setRedeemModalState({
       isOpen: true,
+      id: item.id,
       termId: isFor ? item.id : item.counterTermId,
       shares,
       maxStakeWei: BigInt(
@@ -156,12 +163,15 @@ export const VotingPageView = ({
 
   const closedRedeemState = {
     isOpen: false,
+    id: "",
     termId: "0x" as Hex,
     shares: "0",
     maxStakeWei: 0n,
   };
   const [redeemModalState, setRedeemModalState] = useState<{
     isOpen: boolean;
+    /** the claim's */
+    id: string;
     /** term the user holds shares in (triple or counter-triple) */
     termId: Hex;
     /** user's shares in that term (wei string) */
@@ -199,6 +209,8 @@ export const VotingPageView = ({
   };
 
   const visiblePages = getVisiblePages(currentPage, totalPages);
+  // a page of the smallest size holds them all: nothing to page through
+  const hasPages = data.length > Number(ROWS_PER_PAGE[0]);
 
   return (
     <div className="min-w-0 flex-1">
@@ -207,13 +219,14 @@ export const VotingPageView = ({
           when it doesn't */}
       <div className="relative mx-auto max-w-4xl min-w-0">
         {/* Main content */}
-        <div className="space-y-6 px-0 py-4 sm:p-4">
+        <div className="space-y-6 py-4">
           {/* Currency Toggle et Reset */}
           {!readOnly && (
             <CurrencyToggle
               currency={currency}
               ethAmount={ethAmount}
               setEthAmount={setEthAmount}
+              isAmountMissing={isAmountMissing}
               totalAbsoluteValue={totalAbsoluteValue}
               resetAllSliders={resetAllSliders}
             />
@@ -241,7 +254,7 @@ export const VotingPageView = ({
                     reorder.rows.current[index] = el;
                   }}
                   style={reorder.style(index)}
-                  className={`relative ${canDrag ? "pl-8 sm:pl-0" : ""} ${
+                  className={`relative ${canDrag ? "pl-8 @5xl:pl-0" : ""} ${
                     reorder.dragging === index
                       ? "z-20 cursor-grabbing"
                       : reorder.dragging !== null
@@ -255,7 +268,7 @@ export const VotingPageView = ({
                       {...reorder.handleProps(index)}
                       aria-label={`Move “${item.subject}”: drag, or use the arrow keys (position ${index + 1})`}
                       title="Drag to reorder"
-                      className="drag-handle absolute top-1/2 left-0 z-10 grid h-10 w-7 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-lg text-subtle motion-color hover:bg-highlighted hover:text-contrast focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:outline-hidden active:cursor-grabbing sm:-left-9"
+                      className="drag-handle absolute top-1/2 left-0 z-10 grid h-10 w-7 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-lg text-subtle motion-color hover:bg-highlighted hover:text-contrast focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:outline-hidden active:cursor-grabbing @5xl:-left-9"
                     >
                       <svg
                         aria-hidden
@@ -317,24 +330,17 @@ export const VotingPageView = ({
                                 }
                                 label={item.subject}
                               />
-                              {pendingNotes[item.id] ? (
+                              {pendingNotes[item.id] && (
                                 <div
-                                  className={`mt-1 ml-2 text-sm ${
-                                    pendingNotes[item.id].kind === "add"
-                                      ? "text-muted"
-                                      : "text-warning"
-                                  }`}
+                                  className={cn(
+                                    "mt-1 ml-2 text-sm",
+                                    TAKES_OUT.has(pendingNotes[item.id].kind)
+                                      ? "text-warning"
+                                      : "text-muted",
+                                  )}
                                 >
                                   {pendingNotes[item.id].text}
                                 </div>
-                              ) : (
-                                !!sliderValues[item.id] &&
-                                !item.userPosition && (
-                                  <div className="mt-1 ml-2 text-sm text-muted">
-                                    You are about to stake :{" "}
-                                    {`${((Math.abs(sliderValues[item.id]) / 100) * Number(ethAmount)).toFixed(6)} ${currency} ${sliderValues[item.id] > 0 ? "FOR" : "AGAINST"}`}
-                                  </div>
-                                )
                               )}
                             </>
                           )}
@@ -349,23 +355,24 @@ export const VotingPageView = ({
           </div>
         </div>
 
-        {/* Fixed container at bottom */}
+        {/* the vote and the pages, at the bottom of the screen while the list runs past it */}
         <div
           className={cn(
-            "bottom-0 z-30 p-4",
-            embedded
-              ? "pb-0"
-              : "sticky bg-linear-to-t from-foundation via-foundation/95 to-transparent",
+            "sticky bottom-0 z-30 space-y-4 bg-foundation p-4",
+            // the cards fade out above it, never behind what it says
+            "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-10 before:bg-linear-to-t before:from-foundation before:to-transparent",
+            readOnly && !hasPages && "hidden",
           )}
         >
-          <div className="mx-auto max-w-4xl">
-            {!readOnly && operationsPanel}
-            <div className={readOnly ? "hidden" : "mb-4 flex justify-center"}>
+          {!readOnly && operationsPanel}
+          {!readOnly && (
+            <div className="flex justify-center">
               <Button
                 size="lg"
                 disabled={!canSubmit || isSubmitting}
                 onClick={handleSubmit}
-                className="w-full max-w-sm sm:w-auto sm:min-w-64"
+                // all it will do is said in full, on two lines if it takes them
+                className="h-auto min-h-11 w-full max-w-sm py-2 text-balance whitespace-normal sm:w-auto sm:max-w-full sm:min-w-64"
               >
                 {isSubmitting
                   ? "Updating…"
@@ -375,13 +382,10 @@ export const VotingPageView = ({
                       : `${totalAbsoluteValue}% of 100% allocated`))}
               </Button>
             </div>
+          )}
 
-            <div
-              className={cn(
-                "flex items-center justify-center text-sm text-muted sm:justify-between",
-                embedded && "hidden",
-              )}
-            >
+          {hasPages && (
+            <div className="flex items-center justify-center text-sm text-muted sm:justify-between">
               <div className="hidden sm:block">{data.length} claims found</div>
               <div className="flex items-center">
                 <span className="mr-4 hidden sm:inline">Rows per page</span>
@@ -460,7 +464,7 @@ export const VotingPageView = ({
                 </Pagination>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -472,10 +476,14 @@ export const VotingPageView = ({
         userAddress={userAddress}
         totalShares={redeemModalState.shares}
         currency={currency}
+        onRedeemed={() => onRedeemed(redeemModalState.id)}
       />
     </div>
   );
 };
+
+/** The pending changes that take a stake out, which stand out from the rest. */
+const TAKES_OUT: ReadonlySet<VoteNoteKind> = new Set(["withdraw", "flip"]);
 
 /** The page sizes the list offers. */
 const ROWS_PER_PAGE = ["10", "20", "50"];
@@ -523,11 +531,11 @@ function ClaimActions({
       <div className="flex shrink-0 items-center gap-1.5">
         {hasPosition && (
           <Tooltip>
-            <TooltipTrigger
-              render={<Button variant="outline" size="xs" onClick={onRedeem} />}
-            >
-              <ArrowUpFromLine aria-hidden />
-              Redeem now
+            <TooltipTrigger>
+              <Button variant="outline" size="xs" onClick={onRedeem}>
+                <ArrowUpFromLine aria-hidden />
+                Redeem now
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="top" className="px-2 py-1 text-xs">
               Withdraw this position right away (separate transaction)
@@ -536,21 +544,21 @@ function ClaimActions({
         )}
         {hasSlider && (
           <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="icon-xs"
-                  onClick={onClear}
-                  aria-label={
-                    hasPosition
-                      ? "Add withdrawal to pending changes"
-                      : "Clear this vote"
-                  }
-                />
-              }
-            >
-              <X aria-hidden />
+            {/* the button inside it, whole: Wave UI's trigger becomes its one
+                child, and an icon beside a render prop would be dropped */}
+            <TooltipTrigger>
+              <Button
+                variant="outline"
+                size="icon-xs"
+                onClick={onClear}
+                aria-label={
+                  hasPosition
+                    ? "Add withdrawal to pending changes"
+                    : "Clear this vote"
+                }
+              >
+                <X aria-hidden />
+              </Button>
             </TooltipTrigger>
             <TooltipContent side="top" className="px-2 py-1 text-xs">
               {hasPosition
@@ -633,7 +641,7 @@ function SharedClaim({
 }: {
   predicate: string;
   object: string;
-  hint?: { noun: string; stakes: string };
+  hint?: ClaimHint;
 }) {
   return (
     <div className="rounded-lg border border-edge bg-surface px-4 py-3 text-sm text-muted">

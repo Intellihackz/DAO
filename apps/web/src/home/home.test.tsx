@@ -3,9 +3,10 @@ import { MemoryRouter } from "react-router";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { daoClaim } from "@/test/dao-claims";
+
 import { Home } from "./home";
 
-const ETHER = 10n ** 18n;
 const quests = vi.fn<() => { quests: object[]; isLoading: boolean }>();
 const values =
   vi.fn<() => { data?: { triples: object[] }; isLoading: boolean }>();
@@ -24,17 +25,6 @@ vi.mock("@/onboarding/onboarding-banner", () => ({
   OnboardingBanner: () => null,
 }));
 
-const value = (id: string, name: string, forTrust: bigint) => ({
-  term_id: id,
-  subject: { label: name },
-  term: {
-    vaults: [
-      { total_assets: (forTrust * ETHER).toString(), position_count: 1 },
-    ],
-  },
-  counter_term: { vaults: [] },
-});
-
 const renderHome = (treasuryUsd: number | null = 24_318) =>
   render(
     <MemoryRouter>
@@ -49,17 +39,17 @@ const area = (name: string) =>
 beforeEach(() => {
   quests.mockReturnValue({
     quests: [
-      { id: "q1", title: "Give feedback", status: "past" },
-      { id: "q2", title: "Map the graph", status: "upcoming" },
-      { id: "q3", title: "A proposal", status: "proposed" },
+      { id: "q1", title: "Give feedback", stage: "ended" },
+      { id: "q2", title: "Map the graph", stage: "upcoming" },
+      { id: "q3", title: "A proposal", stage: "proposed" },
     ],
     isLoading: false,
   });
   values.mockReturnValue({
     data: {
       triples: [
-        value("0x1", "Ship in the open", 2n),
-        value("0x2", "Open by default", 9n),
+        daoClaim({ id: "0x1", name: "Ship in the open", for: 2n }),
+        daoClaim({ id: "0x2", name: "Open by default", for: 9n }),
       ],
     },
     isLoading: false,
@@ -87,7 +77,7 @@ describe("The DAO’s home", () => {
 
   it("puts the live quest forward when there is one", () => {
     quests.mockReturnValue({
-      quests: [{ id: "q1", title: "Give feedback", status: "ongoing" }],
+      quests: [{ id: "q1", title: "Give feedback", stage: "live" }],
       isLoading: false,
     });
     renderHome();

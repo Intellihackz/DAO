@@ -18,7 +18,7 @@ const ev = (
   kind,
   at: new Date(iso),
   account: { id: who },
-  submission: { id: entry, label: `Entry ${entry}` },
+  item: { id: entry, label: `Entry ${entry}` },
   amount,
   side: "for",
   ...extra,

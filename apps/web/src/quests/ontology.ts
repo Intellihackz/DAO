@@ -9,12 +9,10 @@ import {
   META,
   QUEST_COLLECTION,
 } from "@intuition-box/core/quests/constants";
+import type { QuestDays } from "@intuition-box/core/quests/quest-days";
 import {
   findHeldScheduleTriples,
   planDateSchedule,
-  scheduleWitnessCandidates,
-  type ScheduleBlocker,
-  type ScheduleTriple,
 } from "@intuition-box/core/quests/schedule";
 import { useQuery } from "@tanstack/react-query";
 import type { Hex, PublicClient } from "viem";
@@ -23,6 +21,8 @@ import { usePublicClient } from "wagmi";
 import { hashDataToIPFS, type PinnableThing } from "@/intuition/ipfs-utils";
 import { useMultivault } from "@/intuition/multivault";
 import { QUEST_ADMINS } from "@/lib/constants";
+
+import { isAdmin } from "./admins";
 
 /**
  * Intuition.box Quest ontology (see spec/plan/quest-ontology.md):
@@ -38,9 +38,6 @@ import { QUEST_ADMINS } from "@/lib/constants";
  */
 
 // ------------------------------------------------------------------ reads
-
-const isAdmin = (address: string) =>
-  QUEST_ADMINS.includes(address.toLowerCase());
 
 if (QUEST_ADMINS.length === 0 && typeof window !== "undefined") {
   console.warn(
@@ -177,20 +174,23 @@ export function useQuestWrites() {
    * minimum FOR on both schedule triples, so they count, and redeems an earlier
    * schedule of the quest, so only one does. Four transactions at most: the
    * missing atoms, the missing triples, the FOR deposits, the redemption.
+   * `reward` is null when an admin has already set it.
    */
   const scheduleQuest = useCallback(
     async (
       questId: Hex,
-      s: { start: string; end: string; total: number; ticker: string },
-      /** The quest atom's outgoing triples with the admins' positions: the other admins' schedules (ADR 0075). */
-      meta?: ScheduleTriple[] | null,
-    ): Promise<ScheduleBlocker[]> => {
+      s: QuestDays & { reward: { amount: number; unit: string } | null },
+    ): Promise<void> => {
       if (!client) throw new Error(`No connection to ${INTUITION.chain.name}`);
       const admin = await requireAccount();
       const labels = await Promise.all(
-        [META.startsOn, META.endsOn, META.reward, `${s.total} ${s.ticker}`].map(
-          labelUri,
-        ),
+        [
+          META.startsOn,
+          META.endsOn,
+          ...(s.reward
+            ? [META.reward, `${s.reward.amount} ${s.reward.unit}`]
+            : []),
+        ].map(labelUri),
       );
       const [startsOnId, endsOnId, rewardId, amountId] = await Promise.all(
         labels.map(async (l) => l.id ?? atomIdFromUri(l.uri!)),
@@ -209,11 +209,6 @@ export function useQuestWrites() {
         startDay: s.start,
         endDay: s.end,
         previous,
-        others: scheduleWitnessCandidates(meta, {
-          admins: QUEST_ADMINS,
-          startsOn: META.startsOn,
-          endsOn: META.endsOn,
-        }),
       });
       await ensureAtoms([
         ...labels.flatMap((l) => (l.uri ? [l.uri] : [])),
@@ -221,7 +216,9 @@ export function useQuestWrites() {
       ]);
       await ensureTriples([
         ...plan.create,
-        { subjectId: questId, predicateId: rewardId, objectId: amountId },
+        ...(s.reward
+          ? [{ subjectId: questId, predicateId: rewardId, objectId: amountId }]
+          : []),
       ]);
       if (plan.stakes.length) {
         const r = await depositBatch(
@@ -235,7 +232,6 @@ export function useQuestWrites() {
         );
         lastHash.current = r.hash;
       }
-      return plan.blockedBy;
     },
     [
       client,

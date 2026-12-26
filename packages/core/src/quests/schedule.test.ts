@@ -11,9 +11,11 @@ import { ZodError } from "zod";
 import {
   findHeldScheduleTriples,
   type GraphqlRequest,
+  laterDateHolders,
   parseTimestampAtomText,
   planDateSchedule,
   resolveQuestSchedule,
+  scheduledBy,
   scheduleWitnessCandidates,
   timestampAtomText,
   type ScheduleTriple,
@@ -155,7 +157,7 @@ describe("resolveQuestSchedule", () => {
     );
     expect(s.start?.toISOString()).toBe("2026-12-08T00:00:00.000Z");
     expect(s.end?.toISOString()).toBe("2026-12-14T23:59:59.999Z");
-    expect(s.status).toBe("ongoing");
+    expect(s.stage).toBe("live");
   });
 
   it("says a timestamp schedule is in UTC days and IPFS dates in local days (ADR 0010)", () => {
@@ -176,11 +178,11 @@ describe("resolveQuestSchedule", () => {
   it("is upcoming before 00:00:00 UTC, ongoing through 23:59:59 UTC of the last day, past after", () => {
     const meta = [stamp("starts_on", START), stamp("ends_on", END)];
     const at = (ms: number) =>
-      resolveQuestSchedule(meta, { ...opts, now: new Date(ms) }).status;
+      resolveQuestSchedule(meta, { ...opts, now: new Date(ms) }).stage;
     expect(at(START * 1000 - 1)).toBe("upcoming");
-    expect(at(START * 1000)).toBe("ongoing");
-    expect(at(END * 1000 + 999)).toBe("ongoing");
-    expect(at((END + 1) * 1000)).toBe("past");
+    expect(at(START * 1000)).toBe("live");
+    expect(at(END * 1000 + 999)).toBe("live");
+    expect(at((END + 1) * 1000)).toBe("ended");
   });
 
   it("ignores timestamp triples no admin holds shares on, even when an admin created them", () => {
@@ -193,16 +195,16 @@ describe("resolveQuestSchedule", () => {
         ADMIN,
       ),
     ];
-    expect(
-      resolveQuestSchedule(meta, { ...opts, now: new Date() }).status,
-    ).toBe("proposed");
+    expect(resolveQuestSchedule(meta, { ...opts, now: new Date() }).stage).toBe(
+      "proposed",
+    );
   });
 
   it("ignores positions whose share count is not a number", () => {
     const meta = [stamp("starts_on", START, [[ADMIN, "lots"]])];
-    expect(
-      resolveQuestSchedule(meta, { ...opts, now: new Date() }).status,
-    ).toBe("proposed");
+    expect(resolveQuestSchedule(meta, { ...opts, now: new Date() }).stage).toBe(
+      "proposed",
+    );
   });
 
   it("without an ends_on timestamp, lasts the default duration", () => {
@@ -237,9 +239,9 @@ describe("resolveQuestSchedule", () => {
 
   it("never reads an admin-created timestamp atom as an IPFS day", () => {
     const meta = [stamp("starts_on", "0000000000", [], ADMIN)];
-    expect(
-      resolveQuestSchedule(meta, { ...opts, now: new Date() }).status,
-    ).toBe("proposed");
+    expect(resolveQuestSchedule(meta, { ...opts, now: new Date() }).stage).toBe(
+      "proposed",
+    );
   });
 
   it("takes the latest instant when admins hold several schedules", () => {
@@ -669,5 +671,103 @@ describe("scheduleWitnessCandidates: who holds which timestamp, for the enforcer
       startsOn: [],
       endsOn: [],
     });
+  });
+});
+
+describe("scheduledBy: who gave a quest the start that counts, and when", () => {
+  const ADMIN = getAddress("0x1111111111111111111111111111111111111111");
+  const OTHER = getAddress("0x2222222222222222222222222222222222222222");
+  const options = { admins: [ADMIN, OTHER], startsOn: "starts_on" };
+  const start = (
+    data: string,
+    ...positions: Array<[string, string, string]>
+  ): ScheduleTriple => ({
+    creator_id: ADMIN,
+    predicate: { label: "starts_on" },
+    object: { label: null, data },
+    positions: positions.map(([account_id, shares, created_at]) => ({
+      account_id,
+      shares,
+      created_at,
+    })),
+  });
+
+  it("is the admin on the latest start held, the first one when two hold it", () => {
+    const moved = [
+      start("1796688000", [ADMIN, "1", "2026-12-01T10:00:00Z"]),
+      start(
+        "1797292800",
+        [OTHER, "1", "2026-12-03T10:00:00Z"],
+        [ADMIN, "1", "2026-12-02T10:00:00Z"],
+      ),
+    ];
+    expect(scheduledBy(moved, options)).toEqual({
+      admin: ADMIN,
+      at: new Date("2026-12-02T10:00:00Z"),
+    });
+  });
+
+  it("is nobody for a proposal, a date taken back, or one held by no admin", () => {
+    expect(scheduledBy([], options)).toBeNull();
+    expect(scheduledBy(null, options)).toBeNull();
+    const stranger = "0x3333333333333333333333333333333333333333";
+    expect(
+      scheduledBy(
+        [
+          start("1796688000", [ADMIN, "0", "2026-12-01T10:00:00Z"]),
+          start("1797292800", [stranger, "5", "2026-12-01T10:00:00Z"]),
+        ],
+        options,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("laterDateHolders: another admin's later dates count instead of one's own (ADR 0075)", () => {
+  const MINE = getAddress("0x1111111111111111111111111111111111111111");
+  const OTHER = getAddress("0x2222222222222222222222222222222222222222");
+  const THIRD = getAddress("0x3333333333333333333333333333333333333333");
+  const DEC_8 = 1796688000;
+  const DEC_14_END = 1797292799;
+  const DEC_15 = 1797292800;
+  const DEC_21_END = 1797897599;
+  const holds = (admin: Address, ...seconds: number[]) =>
+    seconds.map((s) => ({ timestamp: String(s), admin, seconds: s }));
+
+  it("names once each admin holding a later start, end or both", () => {
+    expect(
+      laterDateHolders(
+        {
+          startsOn: [...holds(OTHER, DEC_15), ...holds(MINE, DEC_8)],
+          endsOn: [
+            ...holds(OTHER, DEC_21_END),
+            ...holds(THIRD, DEC_15),
+            ...holds(MINE, DEC_14_END),
+          ],
+        },
+        MINE,
+      ),
+    ).toEqual([
+      { admin: OTHER, hasLaterStart: true, hasLaterEnd: true },
+      { admin: THIRD, hasLaterStart: false, hasLaterEnd: true },
+    ]);
+  });
+
+  it("leaves out the same dates, held by two admins, and the earlier ones", () => {
+    const startsOn = [...holds(OTHER, DEC_8), ...holds(MINE, DEC_8)];
+    const endsOn = [...holds(MINE, DEC_21_END), ...holds(OTHER, DEC_14_END)];
+    expect(laterDateHolders({ startsOn, endsOn }, MINE)).toEqual([]);
+  });
+
+  it("counts one's own latest date, and has nothing to say to an admin who holds none", () => {
+    const startsOn = [
+      ...holds(MINE, DEC_15),
+      ...holds(OTHER, DEC_8),
+      ...holds(MINE, DEC_8),
+    ];
+    expect(laterDateHolders({ startsOn, endsOn: [] }, MINE)).toEqual([]);
+    expect(
+      laterDateHolders({ startsOn: holds(OTHER, DEC_15), endsOn: [] }, MINE),
+    ).toEqual([]);
   });
 });

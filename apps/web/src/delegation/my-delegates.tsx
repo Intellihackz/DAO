@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 
+import type { Stage } from "@intuition-box/core/dao/stage";
 import {
   capOf,
   diluteShares,
@@ -19,7 +20,6 @@ import {
   type DelegateRow,
 } from "@intuition-box/core/delegation/delegate-split";
 import {
-  browserStore,
   clearChoice,
   readChoice,
   rowsFromChoice,
@@ -35,7 +35,6 @@ import { INTUITION } from "@intuition-box/core/intuition/network";
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
 import { NoValue } from "@intuition-box/ui/no-value";
 import { Button } from "@waveso/ui/button";
-import { Input } from "@waveso/ui/input";
 import {
   Select,
   SelectContent,
@@ -59,9 +58,11 @@ import {
 import { shortAddress } from "@/components/account";
 import { AccountPicker } from "@/components/account-picker";
 import { fmtTrust } from "@/components/amount";
+import { AmountInput } from "@/components/amount-input";
 import { Field, SubmitButton, TxError } from "@/components/forms";
 import { useTxAction } from "@/components/use-tx-action";
 import { useProtocolConfig } from "@/intuition/multivault";
+import { browserStore } from "@/lib/browser-store";
 import { useReorder } from "@/lib/use-reorder";
 import { useAccountNames } from "@/members/use-account-names";
 import { DelegatesSkeleton } from "@/profile/profile-skeleton";
@@ -617,6 +618,7 @@ function RevokeButton({
 export function MyDelegates({
   hook,
   funded,
+  isKeyless = false,
   quests,
   isMember,
   memberCount,
@@ -625,6 +627,8 @@ export function MyDelegates({
   hook: MyDelegationsHook;
   /** The voting account is set up and funded: signing is allowed (spec/plan/voting-account.md "Decided" 1). */
   funded: boolean;
+  /** This browser holds no working key: adding it comes first, whatever the voting account holds. */
+  isKeyless?: boolean;
   quests: DomainQuest[];
   isMember: (address: string) => boolean;
   /** How many members there are: what a delegate's load is compared to. */
@@ -634,7 +638,7 @@ export function MyDelegates({
     quests: ReadonlyArray<{
       id: string;
       title: string;
-      status: string;
+      stage: Stage;
       endDate: string;
     }>;
     curveId: string;
@@ -1004,12 +1008,11 @@ export function MyDelegates({
           label={`Total per quest (${INTUITION.currencySymbol})`}
           hint="The most your delegates spend for you on one quest, all together."
         >
-          <Input
+          <AmountInput
             id="delegates-total"
-            inputMode="decimal"
             className="font-mono"
             value={total}
-            onChange={(e) => setTotal(e.target.value)}
+            onValueChange={setTotal}
             aria-invalid={totalWei === null && total.trim() !== ""}
           />
         </Field>
@@ -1163,9 +1166,11 @@ export function MyDelegates({
                 </div>
                 <div className="mt-3 space-y-2 pl-11">
                   <DelegateReputation
+                    address={r.delegate}
+                    name={nameOf(r.delegate)}
+                    isMember={isMember(r.delegate)}
                     reputation={reputation.of(r.delegate)}
                     memberCount={memberCount}
-                    name={nameOf(r.delegate)}
                   />
                   <DelegateSignal view={signalView(r.delegate)} />
                 </div>
@@ -1297,7 +1302,10 @@ export function MyDelegates({
         )}
         {!funded && (
           <p role="status" className="text-sm text-warning">
-            Set up and fund your voting account on the{" "}
+            {isKeyless
+              ? "Add this browser"
+              : "Set up and fund your voting account"}{" "}
+            on the{" "}
             <Link
               to="/profile"
               className="underline underline-offset-4 hover:text-contrast"

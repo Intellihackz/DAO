@@ -1,16 +1,15 @@
-import { ActivityFeed } from "@/activity/activity-feed";
+import { ActivityPage } from "@/activity/activity-page";
+import { pageMeta } from "@/lib/page-meta";
 
-/** Live activity across every quest. */
-export default function AllActivity() {
-  return (
-    <div className="w-full py-6">
-      <p className="mb-5 max-w-prose text-sm text-muted">
-        Submissions, votes and withdrawals across all quests, as they happen
-        on-chain.
-      </p>
-      <div className="rounded-lg border border-edge bg-surface p-5 md:p-6">
-        <ActivityFeed title="Activity across all quests" limit={100} />
-      </div>
-    </div>
+import type { Route } from "./+types/activity";
+
+export const meta: Route.MetaFunction = ({ matches }) =>
+  pageMeta(
+    "Activity",
+    "What people propose, back and vote on in the intuition.box DAO, as it happens on the Intuition graph.",
+    matches,
   );
+
+export default function Activity() {
+  return <ActivityPage />;
 }

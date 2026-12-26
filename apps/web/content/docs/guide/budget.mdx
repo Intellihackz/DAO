@@ -3,7 +3,7 @@ title: Budget
 description: How the DAO's monthly funding is split today, what moved each month, and how to propose a budget line and stake on the lines members ask for.
 ---
 
-The **Budget** page has three parts: the split in force, the money that moved, and the split members ask for.
+The **Budget** page has three parts, the split in force, the money that moved, and the lines members ask for.
 
 <Facts>
   <Fact value="$10,000" label="a month from the Intuition Foundation" />
@@ -54,6 +54,10 @@ Every transfer is on the [Treasury](/docs/guide/treasury) page.
 
 Anyone with a wallet proposes a budget line, and anyone stakes FOR or AGAINST it. A budget line is a claim on Intuition: the line, "is budget line of", "intuition.box".
 
+The page lists the lines one to a row, the most supported first, with what each pays for under its name. A row leads with the part of the budget the line's support asks for, in dollars a month, then shows the stakes FOR and AGAINST, who proposed it and when. The search, **Display**, `J`, `K` and Space work as on the [Values](/docs/guide/values) page.
+
+Open a line to read all of it, see who proposed it, stake on it alone, and see every stake on it since, under [Activity](/docs/guide/activity).
+
 ### Propose a budget line
 
 <Steps>
@@ -61,7 +65,7 @@ Anyone with a wallet proposes a budget line, and anyone stakes FOR or AGAINST it
 
 ### Open the form
 
-Press "Propose a budget line" on the **Budget** page. "New proposal", at the top of the menu, does the same once you pick the type "Budget line". So does adding `?new=budget` to the address of any page of the app.
+Press "Propose a line", under "What members ask for" on the **Budget** page. "New proposal", at the top of the menu, does the same once you pick the type "Budget line". So does adding `?new=budget` to the address of any page of the app.
 
 </Step>
 <Step>
@@ -96,7 +100,7 @@ The form gives the total and its parts, under the stake.
 
 ### Press "Propose and stake" and confirm in your wallet
 
-The form then says "Proposed", with the name and your stake, and the **Budget** page updates.
+⌘↵ (Ctrl Enter) does the same from any field. A notice confirms it, with the name and your stake, then links to the line's page once the graph has indexed it.
 
 </Step>
 </Steps>
@@ -116,7 +120,7 @@ If someone already proposed the same line with the same words, nothing new is cr
 
 ### Stake on a line
 
-The list uses the same sliders as a quest's Vote tab. See [Voting on entries](/docs/guide/voting).
+Open a line to [stake on it alone](/docs/guide/voting#stake-on-one-item). "Stake on several", above the list, splits one amount between the lines, with the sliders of a quest's entries. See [Voting on entries](/docs/guide/voting).
 
 | Stake   | What it says                             |
 | ------- | ---------------------------------------- |
@@ -125,7 +129,7 @@ The list uses the same sliders as a quest's Vote tab. See [Voting on entries](/d
 
 ### How the stakes become a split
 
-Above the list, the page shows each line with a percentage and an amount in dollars.
+Each line shows an amount in dollars and its share of the budget.
 
 <Steps>
 <Step>
@@ -151,7 +155,7 @@ That share of the $10,000, rounded to the dollar.
 </Step>
 </Steps>
 
-With no net support on any line, the page shows no split.
+With no net support on any line, every line asks for $0.
 
 ## What a stake does not mean
 
@@ -165,4 +169,4 @@ With no net support on any line, the page shows no split.
 - **No delegated stake.** A delegate cannot stake on a budget line for you. Delegation covers quest votes only. See [Delegation](/docs/delegation).
 - **Not run on a network yet.** Proposing a budget line is covered by the app's automated tests. It has not been run on the Intuition testnet yet.
 
-Sources: `spec/plan/dao-app.md` (D7 to D10), `apps/web/src/routes/budget.tsx`, `apps/web/src/dao/propose-claim-form.tsx`, `apps/web/src/dao/dao-claims.ts`, `apps/web/src/dao/claim-support.ts`, `apps/web/src/components/composer.tsx`, `packages/core/src/dao/budget.ts`, `packages/core/src/dao/claims.ts`, `packages/core/src/treasury/transfers.ts`.
+Sources: `spec/plan/dao-app.md` (D7 to D10), `spec/adr/0144-values-and-budget-lines-are-rows-of-the-view-each-with-a-page.md`, `apps/web/src/routes/budget.tsx`, `apps/web/src/dao/budget-lines.tsx`, `apps/web/src/dao/budget-line-page.tsx`, `apps/web/src/dao/propose-claim-form.tsx`, `apps/web/src/dao/dao-claims.ts`, `apps/web/src/components/composer.tsx`, `packages/core/src/dao/budget.ts`, `packages/core/src/dao/claims.ts`, `packages/core/src/treasury/transfers.ts`.

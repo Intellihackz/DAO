@@ -40,6 +40,12 @@ body {
   touch-action: pan-y pinch-zoom;
 }
 
+/* the browser's own parts, its scrollbars and date pickers, follow the system
+   as Paper and Graphite do */
+html {
+  color-scheme: light dark;
+}
+
 * {
   -webkit-tap-highlight-color: transparent;
 }

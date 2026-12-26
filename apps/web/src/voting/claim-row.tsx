@@ -10,9 +10,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 
 import { cn } from "@/lib/misc";
 
-import { ClaimPosition } from "./types";
-
-type Side = (typeof ClaimPosition)[keyof typeof ClaimPosition];
+import { ClaimPosition, type ClaimSide } from "./types";
 
 export interface ClaimRowProps {
   numPositionsFor: number;
@@ -24,7 +22,7 @@ export interface ClaimRowProps {
   currency: string;
   /** The visitor's own stake, as a display amount, if they hold a position. */
   userPosition?: string;
-  positionDirection?: Side;
+  positionDirection?: ClaimSide;
   /** Buttons shown above the stake summary, top right (Redeem now, clear). */
   actions?: ReactNode;
   /** Picked up by a drag: raised above the rows around it. */
@@ -33,7 +31,7 @@ export interface ClaimRowProps {
 }
 
 /** A tint toward the side the visitor holds, on the right of the card. */
-const heldTint = (side?: Side) =>
+const heldTint = (side?: ClaimSide) =>
   side === ClaimPosition.claimFor
     ? "bg-linear-to-r from-transparent to-primary/20"
     : "bg-linear-to-r from-transparent to-warning/20";
@@ -127,7 +125,7 @@ function PositionCount({
   count,
   held,
 }: {
-  side: Side;
+  side: ClaimSide;
   count: number;
   held: boolean;
 }) {
@@ -192,7 +190,7 @@ function StakeSplit({
           className="block size-8 rounded-full"
           style={{
             background: staked
-              ? `conic-gradient(var(--color-for) ${forShare}%, var(--color-against) 0)`
+              ? `conic-gradient(var(--primary) ${forShare}%, var(--warning) 0)`
               : "var(--neutral)",
             mask: "radial-gradient(farthest-side, #0000 calc(99% - 4px), #000 calc(100% - 4px))",
           }}

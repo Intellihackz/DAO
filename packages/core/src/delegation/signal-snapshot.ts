@@ -37,7 +37,7 @@ export type SnapshotDeps = {
   admins: readonly Address[];
   /** The default curve id. */
   curveId: bigint;
-  /** The enforcer's deployment block: where the search starts; a quest ended before it is searched from block 0. */
+  /** The enforcer's deployment block, where the search starts; a quest that ended before it is searched from block 0, as is any on a network without one. */
   deployBlock: bigint;
 };
 
@@ -57,13 +57,17 @@ export type QuestSnapshot = {
   prices: Record<string, bigint>;
 };
 
+/** The quest has just closed, and no block has come after its end yet: one will in a few seconds. */
+export class EndNotReachedError extends Error {}
+
 /** One multicall holds every call of a quest: the batched client sends it as one request. */
 const ONE_MULTICALL = 100_000;
 
 /**
  * The quest at its snapshot block: the block, the entries created by then,
  * the members (accounts of `claims` an admin backs at the block) and their
- * positions. Throws while the chain has not reached the quest's end.
+ * positions. Throws `EndNotReachedError` while the chain has not reached the
+ * quest's end.
  */
 export async function readQuestSnapshot(
   deps: SnapshotDeps,
@@ -81,7 +85,7 @@ export async function readQuestSnapshot(
     from: deployBlock,
   });
   if (block === null)
-    throw new Error(
+    throw new EndNotReachedError(
       `The chain has not reached the end of quest ${quest.id} yet`,
     );
 

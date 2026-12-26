@@ -337,6 +337,8 @@ export function keySubmitter(
   account: LocalAccount,
   chain: Chain,
   transport: Transport = http(),
+  /** Called once it is sent: waiting for it can fail, and it can still land (ADR 0176). */
+  onSubmitted?: (hash: Hex) => void,
 ): Submitter {
   const wallet = createWalletClient({ account, chain, transport });
   const reader = createPublicClient({ chain, transport });
@@ -344,6 +346,7 @@ export function keySubmitter(
     address: account.address,
     async send({ to, data, value, gas }) {
       const hash = await wallet.sendTransaction({ to, data, value, gas });
+      onSubmitted?.(hash);
       return {
         hash,
         receipt: await sentReceipt(reader, hash),

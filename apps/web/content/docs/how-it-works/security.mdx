@@ -433,15 +433,15 @@ The contract was reviewed in four passes, each ending with a pass verdict and no
 </Accordion>
 <Accordion title="Info (7): handled, by design, or open">
 
-| Finding                                                                     | Status                                                                                                           |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| The delegate-link check does nothing when given a wrong hash                | Handled in the app: the hash is computed from the delegate's verified manager link.                              |
-| A disabled link can be re-enabled by its delegator                          | Handled in the app: it never re-enables.                                                                         |
-| No continuous integration runs the contract tests or the static analyzer    | Open; planned before mainnet.                                                                                    |
-| Scheduling must leave the admin with shares, or the schedule does not count | Handled: scheduling deposits the minimum on each schedule claim.                                                 |
-| Duplicate schedules held for one quest                                      | Handled in the app by withdrawing the old schedule; another admin's later schedule is named to the acting admin. |
-| Removing a browser key voids every delegation it signed                     | By design; recovery signs the chosen ones again under the same hash.                                             |
-| A failed user operation does not revert the outer transaction               | Handled: the app reads the EntryPoint's result events and simulates before sending.                              |
+| Finding                                                                     | Status                                                                                                            |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| The delegate-link check does nothing when given a wrong hash                | Handled in the app: the hash is computed from the delegate's verified manager link.                               |
+| A disabled link can be re-enabled by its delegator                          | Handled in the app: it never re-enables.                                                                          |
+| No continuous integration runs the contract tests or the static analyzer    | Open; planned before mainnet.                                                                                     |
+| Scheduling must leave the admin with shares, or the schedule does not count | Handled: scheduling deposits the minimum on each schedule claim.                                                  |
+| Duplicate schedules held for one quest                                      | Handled in the app by withdrawing the old schedule; the quest's page names an admin whose later one still counts. |
+| Removing a browser key voids every delegation it signed                     | By design; recovery signs the chosen ones again under the same hash.                                              |
+| A failed user operation does not revert the outer transaction               | Handled: the app reads the EntryPoint's result events and simulates before sending.                               |
 
 </Accordion>
 </Accordions>

@@ -27,7 +27,7 @@ An entry is a piece of work you submit to a quest: a link to a pull request, a v
 
 ### Open the quest
 
-Its **Overview** tab shows "Submit an entry" while the status is Live. It opens the composer on an entry, with the quest already chosen.
+Its page shows "Submit an entry" under its title while the status is Live. It opens the composer on an entry, with the quest already chosen.
 
 </Step>
 <Step>
@@ -44,9 +44,9 @@ Its **Overview** tab shows "Submit an entry" while the status is Live. It opens 
 </Step>
 <Step>
 
-### Press "Submit entry"
+### Press "Submit the entry", or ⌘↵ (Ctrl Enter)
 
-If your wallet is not connected, the button reads "Connect wallet to continue".
+The line above the button shows the claim it publishes. If your wallet is not connected, the button reads "Connect wallet to continue".
 
 </Step>
 <Step>
@@ -58,16 +58,16 @@ One transaction creates the entry on Intuition, one creates the claim that links
 </Step>
 </Steps>
 
-The app then says "Your entry is in." The entry appears in the list once the graph has indexed it, usually within seconds. "Submit another entry" lets you submit one more.
+A notice confirms it, then links to the quest once the graph has indexed the entry, usually within seconds. Turn on "Create another" first to keep the composer open for the next one. What you type is kept as a draft in this browser until it is published, so closing the composer loses nothing.
 
 ## When entries are open
 
 | Status of the quest | Can you submit?                                                                               |
 | ------------------- | --------------------------------------------------------------------------------------------- |
-| Proposal            | No. A proposal has no entries yet.                                                            |
-| Upcoming            | Not yet. The Overview tab shows a countdown, "Entries open in". Read the brief and get ready. |
+| Proposed            | No. A proposal has no entries yet.                                                            |
+| Upcoming            | Not yet. The quest's page shows a countdown, "Entries open in". Read the brief and get ready. |
 | Live                | Yes, until the end of the last day, 23:59:59 UTC.                                             |
-| Ended               | No. The form is gone.                                                                         |
+| Ended               | No. The button is gone.                                                                       |
 
 <Callout type="info">
   Delegates cannot vote during the first three days of a quest, because entries
@@ -80,11 +80,11 @@ A claim: your entry, "best of", the quest. Voting FOR or AGAINST the entry is st
 
 ## After you submit
 
-| What                                                                                        | Where                                                                                                       |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Your entry is listed                                                                        | The quest's **Vote** tab and, if it is among the first three of the list, "Top entries" on the Overview tab |
-| A line says your account "submitted" the entry                                              | The feeds. See [The Activity feed and your History](/docs/guide/activity).                                  |
-| You can vote on the quest's entries like anyone else                                        | See [Voting on entries](/docs/guide/voting).                                                                |
-| Your entry gets a share of the reward if it finishes in the top three by the members' votes | See [How winners are decided](/docs/guide/results).                                                         |
+| What                                                                                        | Where                                                                      |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Your entry is listed                                                                        | "Entries" on the quest's page                                              |
+| A line says your account "submitted" the entry                                              | The feeds. See [The Activity feed and your History](/docs/guide/activity). |
+| You can vote on the quest's entries like anyone else                                        | See [Voting on entries](/docs/guide/voting).                               |
+| Your entry gets a share of the reward if it finishes in the top three by the members' votes | See [How winners are decided](/docs/guide/results).                        |
 
-Sources: `spec/CONTEXT.md`, `README.md`, `spec/plan/quest-ontology.md`, ADR 0010, `apps/web/src/routes/quest-overview.tsx`, `apps/web/src/quests/submit-entry.tsx`, `apps/web/src/quests/ontology.ts`, `apps/web/src/components/forms.tsx`.
+Sources: `spec/CONTEXT.md`, `README.md`, `spec/plan/quest-ontology.md`, ADR 0010, `apps/web/src/quests/quest-page.tsx`, `apps/web/src/quests/submit-entry.tsx`, `apps/web/src/quests/ontology.ts`, `apps/web/src/components/forms.tsx`.

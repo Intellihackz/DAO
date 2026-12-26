@@ -1,6 +1,7 @@
 import { getAddress, isAddress, type Address, type Hex } from "viem";
 import { z } from "zod";
 
+import { PAGE_SIZE, readAllPages } from "../intuition/pages";
 import type { GraphqlRequest } from "../quests/schedule";
 
 /**
@@ -22,12 +23,19 @@ export type Participant = {
   quests: number;
 };
 
-/** Positions read at most, newest first; older ones are not counted past it. */
-const POSITION_LIMIT = 1000;
-
 const QUEST_POSITIONS = /* GraphQL */ `
-  query QuestParticipation($where: positions_bool_exp!, $limit: Int!) {
-    positions(where: $where, order_by: [{ created_at: desc }], limit: $limit) {
+  query QuestParticipation(
+    $where: positions_bool_exp!
+    $limit: Int!
+    $offset: Int!
+  ) {
+    positions(
+      where: $where
+      order_by: [{ id: asc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      id
       account_id
       account {
         label
@@ -44,6 +52,7 @@ const QUEST_POSITIONS = /* GraphQL */ `
 const positionsSchema = z.object({
   positions: z.array(
     z.object({
+      id: z.string(),
       account_id: z
         .string()
         .refine((v) => isAddress(v, { strict: false }), "not an address"),
@@ -75,8 +84,15 @@ async function readParticipation(
   gql: GraphqlRequest,
   where: Record<string, unknown>,
 ): Promise<Participant[]> {
-  const { positions } = positionsSchema.parse(
-    await gql(QUEST_POSITIONS, { where, limit: POSITION_LIMIT }),
+  const positions = await readAllPages(
+    gql,
+    QUEST_POSITIONS,
+    { where },
+    {
+      size: PAGE_SIZE.positions,
+      parse: (data) => positionsSchema.parse(data).positions,
+      keyOf: (position) => position.id,
+    },
   );
   const byAccount = new Map<
     Address,

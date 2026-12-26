@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
 
 import { participation } from "@intuition-box/core/quests/participation";
 import {
@@ -10,15 +9,12 @@ import { shareTimeline } from "@intuition-box/core/quests/share-timeline";
 import { NoValue } from "@intuition-box/ui/no-value";
 import { Button } from "@waveso/ui/button";
 
-import { useActivityFeed } from "@/activity/use-activity-feed";
+import { isStake, useActivityFeed } from "@/activity/use-activity-feed";
 import { useNow } from "@/lib/use-now";
 
 import { ActivityStrip } from "./activity-strip";
 import { ShareTimelineChart } from "./share-timeline-chart";
 import { useQuestOutcome } from "./use-quest-outcome";
-
-const eyebrow =
-  "font-sans text-xs font-medium uppercase tracking-widest text-subtle";
 
 /**
  * The kinds of activity, in a fixed order and color: the brand's purple,
@@ -61,7 +57,7 @@ const SERIES = [
 const EVENTS = 2000;
 
 /**
- * The participation in a running or ended quest (Overview): how many entries, from how
+ * The participation in a running or ended quest: how many entries, from how
  * many people, how many voters and members, and what happened on each day of
  * the session: entries coming in, stakes placed on them, stakes flipped.
  */
@@ -78,20 +74,21 @@ export function QuestParticipation({
 }) {
   const now = useNow(60_000);
   const feed = useActivityFeed({ questId, limit: EVENTS });
+  const events = useMemo(() => feed.events.filter(isStake), [feed.events]);
   const outcome = useQuestOutcome({ questId, end });
   const data = useMemo(
-    () => participation(feed.events, { start, end, timeZone }),
-    [feed.events, start, end, timeZone],
+    () => participation(events, { start, end, timeZone }),
+    [events, start, end, timeZone],
   );
   const timeline = useMemo(
     // a running quest is replayed up to now: its lines stop there, the axis still covers the whole session
     () =>
-      shareTimeline(feed.events, {
+      shareTimeline(events, {
         members: outcome.members,
         start,
         end: new Date(Math.min(now, end.getTime())),
       }),
-    [feed.events, outcome.members, start, end, now],
+    [events, outcome.members, start, end, now],
   );
   // the time axis the share chart uses, from the same inputs: the two charts line up
   const points = timeline.points;
@@ -115,11 +112,11 @@ export function QuestParticipation({
     });
   const sessionEvents = useMemo(
     () =>
-      feed.events.filter(
+      events.filter(
         (e) =>
           e.at.getTime() >= start.getTime() && e.at.getTime() <= end.getTime(),
       ),
-    [feed.events, start, end],
+    [events, start, end],
   );
   const totals = data.days.map(
     (d) => d.submitted + d.voted + d.flipped + d.withdrew,
@@ -142,48 +139,32 @@ export function QuestParticipation({
       value: outcome.isLoading ? (
         <NoValue label="Loading" />
       ) : (
-        `${outcome.memberVoters} / ${outcome.memberCount}`
+        `${outcome.memberVoters} of ${outcome.memberCount}`
       ),
     },
   ];
 
   return (
-    <section
-      aria-labelledby="participation-title"
-      className="rounded-lg border border-edge bg-surface p-4 text-contrast shadow sm:p-6"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="participation-title" className="text-xl font-bold">
-          Participation
-        </h2>
-        <Link
-          to="../activity"
-          relative="path"
-          className="text-sm text-primary hover:text-primary/80"
-        >
-          See the activity log →
-        </Link>
-      </div>
-
+    <>
       {feed.loading ? (
-        <p className="mt-6 text-sm text-muted" role="status">
+        <p className="text-sm text-muted" role="status">
           Reading the quest’s activity…
         </p>
       ) : feed.status === "error" && feed.events.length === 0 ? (
-        <p className="mt-6 text-sm text-danger">
+        <p className="text-sm text-danger">
           The quest’s activity couldn’t be loaded. Refresh the page to try
           again.
         </p>
       ) : (
         <>
-          <dl className="mt-5 grid grid-cols-2 gap-3 @xl:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
             {tiles.map((t) => (
               <div
                 key={t.label}
                 className="rounded-lg border border-edge bg-surface p-4"
               >
-                <dt className={eyebrow}>{t.label}</dt>
-                <dd className="mt-1 font-mono text-3xl font-semibold tabular-nums">
+                <dt className="text-sm text-muted">{t.label}</dt>
+                <dd className="mt-1 text-2xl font-semibold tabular-nums">
                   {t.value}
                 </dd>
               </div>
@@ -217,7 +198,7 @@ export function QuestParticipation({
           </p>
 
           <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <h3 className={eyebrow}>
+            <h3 className="text-base font-medium">
               Activity over the session{timeZone === "UTC" ? " (UTC)" : ""}
             </h3>
             <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
@@ -273,7 +254,7 @@ export function QuestParticipation({
             </tbody>
           </table>
 
-          <p className="mt-4 text-xs text-subtle">
+          <p className="mt-4 text-xs leading-relaxed text-muted">
             One dot where something happened; several things close together make
             one numbered mark, stretched from the first to the last. A stake
             placed is one entry staked on, FOR or AGAINST: a vote spread over
@@ -283,7 +264,7 @@ export function QuestParticipation({
             counted.
           </p>
 
-          <h3 className={`mt-8 ${eyebrow}`}>
+          <h3 className="mt-8 text-base font-medium">
             Each entry’s share of the members’ vote
             {timeZone === "UTC" ? " (UTC)" : ""}
           </h3>
@@ -303,6 +284,6 @@ export function QuestParticipation({
           )}
         </>
       )}
-    </section>
+    </>
   );
 }

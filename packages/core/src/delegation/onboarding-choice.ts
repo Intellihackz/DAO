@@ -38,16 +38,8 @@ export function equalShareText(count: number): string {
 
 const KEY = "quest:onboarding:delegates";
 
+/** Where the choice is kept: the browser's storage, or nothing on the server. */
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-
-/** This browser's storage, or nothing on the server and where storage is refused. */
-export function browserStore(): Store | null {
-  try {
-    return typeof window === "undefined" ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 /** The delegates chosen in the onboarding and not saved yet, in the order they were chosen. */
 export function readChoice(store: Store | null): Address[] {

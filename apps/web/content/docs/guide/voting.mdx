@@ -39,7 +39,7 @@ Anyone can vote. Only the voices of members pick the winners; see [How winners a
 <Steps>
 <Step>
 
-### Open the quest's Vote tab
+### Open the quest, and go to its entries
 
 Each card is one entry, with a link to the work.
 
@@ -48,14 +48,14 @@ Each card is one entry, with a link to the work.
 
 ### Connect your wallet
 
-Without one the button reads "Connect wallet to vote".
+Without one the button reads "Connect wallet to vote". A vote you set before connecting stays.
 
 </Step>
 <Step>
 
 ### Enter your total stake
 
-In "Your total stake, split across this list". It starts at 0.01, or at the value of what you already staked on this quest.
+In "Your total stake, split across this list". It starts at 0.01, or at the value of what you already staked on this quest. Changing it keeps your split: every stake grows or shrinks with it.
 
 </Step>
 <Step>
@@ -67,7 +67,7 @@ Positive side is FOR, negative side is AGAINST. Each slider is a percentage of y
 </Step>
 <Step>
 
-### Check "Total Stakes placed"
+### Check "Total stakes placed"
 
 All sliders, FOR and AGAINST together, cannot go over 100%.
 
@@ -155,10 +155,11 @@ The withdrawal dialog states its maximum "before exit fees".
 <Accordions>
 <Accordion title="Minimum deposit">
 
-The Intuition protocol refuses a deposit under its minimum. The app reads it from the protocol when you vote; on the test network it was 0.001 tTRUST on 6 December 2026.
+The Intuition protocol refuses a deposit under its minimum. The app reads it from the protocol when you vote; it was 0.01 TRUST on 23 December 2026.
 
-- A new stake under the minimum is left out, and the app tells you which entry was skipped.
-- A change smaller than the minimum, or smaller than 1% of the position, is ignored as rounding.
+- With one stake under it, nothing is sent, so your vote never lands as another one. Its card says so.
+- The form then offers the total your split needs, or to leave the small stakes out.
+- Adding to a stake is a deposit too: what you add has to reach the minimum.
 
 </Accordion>
 </Accordions>
@@ -170,13 +171,15 @@ Change your vote as often as you like until the end of the session. Each pending
 | What you want                    | What to do                                  | What the app sends                                                 |
 | -------------------------------- | ------------------------------------------- | ------------------------------------------------------------------ |
 | Stake more on an entry           | Raise its slider, or raise your total stake | A deposit of the difference                                        |
-| Stake less on an entry           | Lower its slider                            | A partial withdrawal                                               |
+| Stake less on an entry           | Lower its slider, or your total stake       | A partial withdrawal                                               |
 | Remove your vote from one entry  | Press the ✕ on its card, then "Update vote" | A withdrawal of the whole position                                 |
 | Withdraw one position right away | Press "Redeem now" on its card              | A separate transaction, from a dialog where you choose the amount  |
 | Switch side on an entry (a flip) | Move its slider to the other side           | A withdrawal of the whole position, then a stake on the other side |
 
 - **You cannot hold both sides of one entry.** A flip always withdraws the old side first.
 - **Withdrawals go first.** When a vote has both, the app withdraws, then stakes.
+- **Nothing is sent from an old page.** The app first checks on the chain what you hold. If that has changed since the page was read, from another tab or through a delegate, it sends nothing and tells you. Your vote stays in the form, and the entries you did not touch follow what you hold. The total grows only if they no longer fit in it.
+- **A vote you sent closes its entries until the page shows it.** That usually takes a few seconds. If you cancelled it or sped it up in your wallet and they stay closed, reload the page.
 
 <Callout type="warn">
   If you stake on the side opposite to a position you hold, the whole vote is
@@ -186,9 +189,39 @@ Change your vote as often as you like until the end of the session. Each pending
   it first.
 </Callout>
 
+## Stake on one item
+
+A quest proposal, a person, a value and a budget line each have a page, with one claim to stake on. There is nothing to split there, so the form has no sliders. The [panel beside a list](/docs/guide#look-without-leaving-the-list) has the same form.
+
+<Steps>
+<Step>
+
+### Pick FOR or AGAINST
+
+Each side says what it holds so far, and from how many accounts. None is picked for you, unless you already hold a stake.
+
+</Step>
+<Step>
+
+### Enter your stake
+
+What you want staked on the claim in all. It starts at 0.01, or at the value of the stake you hold.
+
+</Step>
+<Step>
+
+### Press the button
+
+It says what it sends, for example "Stake 0.5 TRUST FOR", or "Withdraw 2 TRUST" when you lower a stake.
+
+</Step>
+</Steps>
+
+With a stake already there, a higher amount adds the difference and a lower one withdraws it. The other side withdraws the whole stake first, then stakes on that side. "Redeem now" withdraws in a separate transaction, from a dialog where you choose the amount.
+
 ## After the session ends
 
-- The Vote tab is read-only and opens on the members' ranking.
+- The entries can no longer be moved, and open on the members' ranking.
 - New stakes no longer count.
 - You can still withdraw yours.
 
@@ -200,4 +233,4 @@ Change your vote as often as you like until the end of the session. Each pending
 
 See [Delegation](/docs/delegation).
 
-Sources: `spec/CONTEXT.md`, `README.md`, ADR 0011, ADR 0033, ADR 0034, ADR 0042, ADR 0052, ADR 0070, ADR 0072, `spec/plan/quest-ontology.md`, `apps/web/src/routes/quest-vote.tsx`, `apps/web/src/voting/stake-distribution.tsx`, `apps/web/src/voting/voting-page-view.tsx`, `apps/web/src/voting/currency-toggle.tsx`, `apps/web/src/voting/redeem-stake-modal.tsx`.
+Sources: `spec/CONTEXT.md`, `README.md`, ADR 0011, ADR 0033, ADR 0034, ADR 0042, ADR 0052, ADR 0070, ADR 0072, `spec/plan/quest-ontology.md`, `apps/web/src/quests/quest-entries.tsx`, ADR 0145, ADR 0175, ADR 0176, `apps/web/src/voting/plan-vote.ts`, `apps/web/src/voting/stake-distribution.tsx`, `apps/web/src/voting/one-claim-form.tsx`, `apps/web/src/voting/voting-page-view.tsx`, `apps/web/src/voting/currency-toggle.tsx`, `apps/web/src/voting/redeem-stake-modal.tsx`.

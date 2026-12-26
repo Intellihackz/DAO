@@ -1,6 +1,6 @@
 # 0074 — A lost key shows the recovery; a blocked schedule stays open
 
-**Status:** Accepted (user, 2026-12-08)
+**Status:** Accepted (user, 2026-12-08), amended by 0171 for the schedule (proposed)
 **Date:** 2026-12-08
 **Details:** `apps/quest/app/components/profile/VotingAccountSetup.tsx`,
 `apps/quest/app/routes/app+/schedule.tsx`; ADRs 0057, 0070, 0075

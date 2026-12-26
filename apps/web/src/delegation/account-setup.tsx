@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 
 import { INTUITION } from "@intuition-box/core/intuition/network";
-import { Input } from "@waveso/ui/input";
 
 import { DEFAULT_FLOAT, parseAmount } from "@/components/amount";
+import { AmountInput } from "@/components/amount-input";
 import { Field, SubmitButton, TxError } from "@/components/forms";
 import { StepMark, type StepState } from "@/components/step-mark";
 import { useTxAction } from "@/components/use-tx-action";
@@ -120,12 +120,11 @@ function SetupSequence({
               label={`Budget (${INTUITION.currencySymbol})`}
               hint="What your delegates may vote with for you."
             >
-              <Input
+              <AmountInput
                 id="setup-budget"
-                inputMode="decimal"
                 className="font-mono"
                 value={budget}
-                onChange={(e) => setBudget(e.target.value)}
+                onValueChange={setBudget}
                 aria-invalid={!!budgetParsed.problem && budget !== ""}
               />
             </Field>
@@ -137,12 +136,11 @@ function SetupSequence({
             label={`Key gas (${INTUITION.currencySymbol})`}
             hint="Pays this browser’s key for the transactions it sends."
           >
-            <Input
+            <AmountInput
               id="setup-float"
-              inputMode="decimal"
               className="font-mono"
               value={float}
-              onChange={(e) => setFloat(e.target.value)}
+              onValueChange={setFloat}
               aria-invalid={!!floatParsed.problem}
             />
           </Field>
@@ -220,6 +218,21 @@ function SetupSequence({
   );
 }
 
+interface ReadFailureProps {
+  account: string;
+  reason: string;
+}
+
+/** An account the network didn't answer for, and why. */
+function ReadFailure({ account, reason }: ReadFailureProps) {
+  return (
+    <p role="alert" className="text-sm text-danger">
+      Your {account} couldn’t be read:{" "}
+      {reason.split("\n")[0].replace(/\.+$/, "")}. Refresh the page to retry.
+    </p>
+  );
+}
+
 /**
  * The setup at the top of the profile (spec/plan/delegation-account.md
  * "Setup", ADRs 0042, 0070, 0080): the guided sequence until the voting
@@ -241,12 +254,14 @@ export function AccountSetup({
   }
   if (status.kind === "no-client" || status.kind === "failed") {
     return (
-      <p role="alert" className="text-sm text-danger">
-        Your voting account couldn’t be read:{" "}
-        {status.kind === "no-client"
-          ? `no connection to ${INTUITION.chain.name} (chain ${INTUITION.chain.id}).`
-          : `${status.message.replace(/\.+$/, "")}. Refresh the page to retry.`}
-      </p>
+      <ReadFailure
+        account="voting account"
+        reason={
+          status.kind === "no-client"
+            ? `no connection to ${INTUITION.chain.name} (chain ${INTUITION.chain.id})`
+            : status.message
+        }
+      />
     );
   }
 
@@ -261,6 +276,14 @@ export function AccountSetup({
     );
   }
   if (status.setup.ready || needsRecovery(security)) return null;
+  // whether this browser only lacks its key isn't known: the setup isn't offered on a guess
+  if (security.error && !security.data)
+    return (
+      <ReadFailure
+        account="delegation account"
+        reason={security.error.message}
+      />
+    );
 
   return (
     <section

@@ -47,6 +47,7 @@ const ADMIN_POSITIONS = /* GraphQL */ `
     account_id
     shares
     curve_id
+    created_at
   }
 `;
 
@@ -75,11 +76,14 @@ export type PositionLite = {
   account_id: string;
   shares: string;
   curve_id: string;
+  /** when the account first took it, where the query asks (`$admins`) */
+  created_at?: string;
 };
 
 export type SubjectTriple = {
   term_id: string;
   creator_id: string;
+  created_at: string;
   predicate: AtomLite | null;
   object: AtomLite | null;
   /** the listed admins' FOR positions, default curve (`$admins`) */
@@ -161,6 +165,7 @@ export const GET_TRIPLES_DETAILED = /* GraphQL */ `
         as_subject_triples {
           term_id
           creator_id
+          created_at
           predicate {
             ${ATOM_FIELDS}
           }
@@ -274,11 +279,6 @@ export const GET_ATOM = /* GraphQL */ `
   query GetAtom($termId: String!, $curveId: numeric!, $admins: [String!] = []) {
     atom(term_id: $termId) {
       ${ATOM_FIELDS}
-      creator {
-        id
-        label
-        image
-      }
       term {
         vaults(where: { curve_id: { _eq: $curveId } }) {
           ${VAULT_FIELDS}
@@ -287,6 +287,7 @@ export const GET_ATOM = /* GraphQL */ `
       as_subject_triples {
         term_id
         creator_id
+        created_at
         predicate {
           ${ATOM_FIELDS}
         }
@@ -298,10 +299,7 @@ export const GET_ATOM = /* GraphQL */ `
     }
   }
 `;
-export type AtomFull = AtomWithTriples & {
-  creator: { id: string; label: string; image: string | null } | null;
-};
-export type GetAtomData = { atom: AtomFull | null };
+export type GetAtomData = { atom: AtomWithTriples | null };
 export type GetAtomVars = {
   termId: string;
   curveId: string;
@@ -426,7 +424,7 @@ const ACCOUNT_LITE = /* GraphQL */ `
  * `term.type` is "Triple" (FOR) or "CounterTriple" (AGAINST) and `term.triple`
  * resolves to the claim for both sides. `delta` is unsigned. Whether it is a
  * deposit or a withdrawal comes from `deposit_id` / `redemption_id`.
- * Pass the filter on the claim as `where: { term: { triple: … } }`.
+ * What a feed asks for is written in `dao/activity.ts`.
  */
 export const SUB_ACTIVITY_SIGNALS = /* GraphQL */ `
   subscription ActivitySignals($where: signals_bool_exp!, $limit: Int!) {
@@ -458,17 +456,30 @@ export const SUB_ACTIVITY_SIGNALS = /* GraphQL */ `
           subject {
             term_id
             label
-            image
+            data
+          }
+          predicate {
+            label
           }
           object {
             term_id
             label
+            data
           }
         }
       }
     }
   }
 `;
+/** The claim an event is on, with what says what it is about. */
+export type ActivityClaim = {
+  term_id: string;
+  /** an entry, a quest, a value; a membership's holds the account's address in `data` */
+  subject: { term_id: string; label: string; data: string | null } | null;
+  predicate: { label: string | null } | null;
+  /** a quest's date holds its time in `data` */
+  object: { term_id: string; label: string; data: string | null } | null;
+};
 export type ActivitySignal = {
   id: string;
   created_at: string;
@@ -483,14 +494,7 @@ export type ActivitySignal = {
     receiver_id: string;
     receiver: { id: string; label: string; image: string | null } | null;
   } | null;
-  term: {
-    type: string;
-    triple: {
-      term_id: string;
-      subject: { term_id: string; label: string; image: string | null } | null;
-      object: { term_id: string; label: string } | null;
-    } | null;
-  } | null;
+  term: { type: string; triple: ActivityClaim | null } | null;
 };
 export type ActivitySignalsData = { signals: ActivitySignal[] };
 
@@ -507,22 +511,23 @@ export const SUB_ACTIVITY_TRIPLES = /* GraphQL */ `
       subject {
         term_id
         label
-        image
+        data
+      }
+      predicate {
+        label
       }
       object {
         term_id
         label
+        data
       }
     }
   }
 `;
-export type ActivityTriple = {
-  term_id: string;
+export type ActivityTriple = ActivityClaim & {
   created_at: string;
   transaction_hash: string;
   creator: { id: string; label: string; image: string | null } | null;
-  subject: { term_id: string; label: string; image: string | null } | null;
-  object: { term_id: string; label: string } | null;
 };
 export type ActivityTriplesData = { triples: ActivityTriple[] };
 export type ActivityVars = { where: Record<string, unknown>; limit: number };

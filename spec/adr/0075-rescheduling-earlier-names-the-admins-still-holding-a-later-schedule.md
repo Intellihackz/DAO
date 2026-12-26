@@ -1,6 +1,6 @@
 # 0075 — Rescheduling earlier names the admins still holding a later schedule
 
-**Status:** Accepted (user, 2026-12-08)
+**Status:** Accepted (user, 2026-12-08), amended by 0171 (proposed)
 **Date:** 2026-12-08
 **Details:** PR #21 review, finding 8; `planDateSchedule` in `apps/quest/app/lib/quest/schedule.ts`
 

@@ -1,9 +1,15 @@
 import { useCallback, useMemo } from "react";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { getAddress, isAddress } from "viem";
 
 import { accountName, shortAddress } from "@/components/account";
-import { useIntuitionQuery } from "@/intuition/use-intuition-query";
+import {
+  intuitionKey,
+  useIntuitionQuery,
+} from "@/intuition/use-intuition-query";
+import { widerRead } from "@/intuition/wider-read";
+import { isHttpUrl } from "@/lib/is-http-url";
 
 // The indexer keys accounts by checksummed address.
 const NAMES = /* GraphQL */ `
@@ -11,14 +17,23 @@ const NAMES = /* GraphQL */ `
     accounts(where: { id: { _in: $ids } }) {
       id
       label
+      image
     }
   }
 `;
 
+interface AccountNames {
+  accounts: Array<{ id: string; label: string | null; image: string | null }>;
+}
+
+const KIND = "account-names";
+
 /**
- * The Intuition names (`zet.box`, `alice.eth`) of a set of addresses, one
- * indexer read for all of them. `nameOf` gives the name, or the short address
- * when the account has none.
+ * The Intuition names (`zet.box`, `alice.eth`) and profile images of a set of
+ * addresses, one indexer read for all of them, or none when a wider one has
+ * them. `nameOf` gives the name, or the short address when the account has
+ * none. `imageOf` gives the image configured for its name (TNS or ENS), or
+ * null when it has none.
  */
 export function useAccountNames(
   addresses: ReadonlyArray<string | null | undefined>,
@@ -32,13 +47,21 @@ export function useAccountNames(
       key ? [...new Set(key.split(",").map((a) => getAddress(a)))].sort() : [],
     [key],
   );
-  const query = useIntuitionQuery<{
-    accounts: Array<{ id: string; label: string | null }>;
-  }>(
-    ["account-names", ids.join(",")],
+  const queryClient = useQueryClient();
+  const wider = () =>
+    widerRead<AccountNames>(queryClient, intuitionKey(KIND), ids);
+  const query = useIntuitionQuery<AccountNames>(
+    [KIND, ids.join(",")],
     NAMES,
     { ids },
-    { enabled: ids.length > 0, staleTime: 5 * 60_000 },
+    {
+      enabled: ids.length > 0,
+      staleTime: 5 * 60_000,
+      initialData: () => wider()?.data,
+      initialDataUpdatedAt: () => wider()?.readAt,
+      // someone new comes in: the names of the others stay while theirs is read
+      placeholderData: (known) => known,
+    },
   );
   const names = useMemo(() => {
     const map = new Map<string, string>();
@@ -49,15 +72,32 @@ export function useAccountNames(
     return map;
   }, [query.data]);
 
+  const images = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const a of query.data?.accounts ?? []) {
+      if (a.image && isHttpUrl(a.image) && isAddress(a.id))
+        map.set(getAddress(a.id), a.image);
+    }
+    return map;
+  }, [query.data]);
+
   const nameOf = useCallback(
     (address: string) =>
       (isAddress(address) ? names.get(getAddress(address)) : undefined) ??
       shortAddress(address),
     [names],
   );
+  const imageOf = useCallback(
+    (address: string) =>
+      (isAddress(address) ? images.get(getAddress(address)) : undefined) ??
+      null,
+    [images],
+  );
   return {
     nameOf,
+    imageOf,
     hasName: (address: string) =>
       isAddress(address) && names.has(getAddress(address)),
+    isLoading: query.isLoading,
   };
 }

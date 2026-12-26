@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   memberVotes,
   scoreStandings,
+  winnersOf,
   type StandingsTriple,
 } from "./score-standings";
 
@@ -94,6 +95,42 @@ describe("scoreStandings", () => {
   it("has no standing and no stake without entries", () => {
     expect(scoreStandings([])).toEqual({ standings: [], totals: new Map() });
   });
+
+  it("ignores zero-share redeemed positions in voters, membersFor and membersAgainst", () => {
+    // A staked FOR e1 and fully redeemed AGAINST e1; B staked FOR e1 and redeemed FOR e2
+    const { standings } = scoreStandings([
+      entry(
+        "1",
+        [
+          [A, 10n * E18],
+          [B, 5n * E18],
+        ],
+        [[A, 0n]],
+      ),
+      entry("2", [[B, 0n]], [[A, 0n]]),
+    ]);
+    const [e1, e2] = standings;
+    expect(e1.voters).toBe(2);
+    expect(e1.membersFor).toBe(2);
+    expect(e1.membersAgainst).toBe(0);
+    expect(e2.voters).toBe(0);
+    expect(e2.membersFor).toBe(0);
+    expect(e2.membersAgainst).toBe(0);
+  });
+});
+
+describe("winnersOf", () => {
+  it("keeps the entries that share the reward, in order", () => {
+    const { standings } = scoreStandings(
+      [1n, 4n, 3n, 2n].map((shares, i) => entry(`${i}`, [[A, shares * E18]])),
+    );
+    expect(standings).toHaveLength(4);
+    expect(winnersOf(standings).map((s) => s.entryId)).toEqual([
+      "entry-1",
+      "entry-2",
+      "entry-3",
+    ]);
+  });
 });
 
 describe("memberVotes", () => {
@@ -123,7 +160,12 @@ describe("memberVotes", () => {
     }
   });
 
-  it("leaves out a member with no stake", () => {
-    expect(memberVotes([entry("1", [[A, 0n]])]).voters).toEqual([]);
+  it("leaves out a member with no stake and zero-share redeemed entries", () => {
+    const { byEntry, voters } = memberVotes([
+      entry("1", [[A, 10n * E18]]),
+      entry("2", [[A, 0n]], [[B, 0n]]),
+    ]);
+    expect(voters).toEqual([A]);
+    expect(byEntry.get("triple-2")!.size).toBe(0);
   });
 });
