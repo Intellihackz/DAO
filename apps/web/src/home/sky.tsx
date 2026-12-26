@@ -1,4 +1,12 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router";
 
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
@@ -122,8 +130,19 @@ export function Sky({ scenes, height, onHeight }: SkyProps) {
 function Reason({ body: { name, claim, note } }: { body: Body }) {
   if (!claim) return note ?? name;
   const [subject, predicate, object] = claim;
-  return <Triple subject={subject} predicate={predicate} object={object} />;
+  return (
+    <Triple
+      subject={subject}
+      predicate={predicate}
+      object={object}
+      isCentered
+    />
+  );
 }
+
+/** The same for who doesn't see it, after its name. */
+const reasonOf = ({ claim, note }: Body) =>
+  claim ? claim.slice(1).join(" ") : note;
 
 interface SceneryProps {
   scene: Scene;
@@ -199,6 +218,7 @@ function Scenery({ scene, spots, pointed, onPoint }: SceneryProps) {
               <BodyLink
                 body={body}
                 onPoint={onPoint}
+                isPointed={pointed?.id === body.id}
                 isStop={pointed ? pointed.id === body.id : i === 0}
               >
                 <Face look={body.look} isSmall={body.ring === 2} />
@@ -206,17 +226,28 @@ function Scenery({ scene, spots, pointed, onPoint }: SceneryProps) {
                   className={cn(
                     "absolute top-full left-1/2 mt-1 -translate-x-1/2 truncate text-xs whitespace-nowrap",
                     body.ring === 1
-                      ? "max-w-22 text-contrast @max-md:max-w-15"
-                      : "max-w-20 text-muted @max-md:hidden",
+                      ? "max-w-22 text-contrast @max-md:max-w-17"
+                      : "max-w-20 text-muted @max-md:sr-only",
                   )}
                 >
-                  {body.name}
+                  <Name>{body.name}</Name>
                 </span>
               </BodyLink>
             </li>
           );
         })}
       </ul>
+    </>
+  );
+}
+
+/** Its name under it. A phone has room for the start of a short address, "0x56d5…70e2", alone. */
+function Name({ children: name }: { children: string }) {
+  const [start, end] = name.split("…");
+  return (
+    <>
+      {start}
+      {end && <span className="@max-md:hidden">…{end}</span>}
     </>
   );
 }
@@ -244,31 +275,70 @@ function handleArrows(event: KeyboardEvent<HTMLElement>) {
 
 interface BodyLinkProps extends Pick<SceneryProps, "onPoint"> {
   body: Body;
+  /** Whether it is the one the sky says the reason of. */
+  isPointed: boolean;
   /** Where the Tab key lands. */
   isStop: boolean;
   children: ReactNode;
 }
 
-/** The way to its page, or to its own site. Pointing at it or reaching it by key says why it is there. */
-function BodyLink({ body, onPoint, isStop, children }: BodyLinkProps) {
+/**
+ * The way to its page, or to its own site. Pointing at it or reaching it by
+ * key says why it is there. A finger can't point, so its first tap says it and
+ * the next one opens it.
+ */
+function BodyLink({
+  body,
+  onPoint,
+  isPointed,
+  isStop,
+  children,
+}: BodyLinkProps) {
+  const reasonId = useId();
+  const reason = reasonOf(body);
+  // told as the finger lands: by the time it is a click, the focus has pointed at it
+  const isFirstTap = useRef(false);
   const link = {
     tabIndex: isStop ? 0 : -1,
+    "aria-describedby": reason ? reasonId : undefined,
     onKeyDown: handleArrows,
     className:
       "relative block rounded-full focus-visible:ring-3 focus-visible:ring-focus/50 focus-visible:outline-hidden",
-    onPointerEnter: () => onPoint(body.id),
-    onPointerLeave: () => onPoint(null),
+    onPointerEnter: ({ pointerType }: PointerEvent) => {
+      if (pointerType !== "touch") onPoint(body.id);
+    },
+    onPointerLeave: ({ pointerType }: PointerEvent) => {
+      if (pointerType !== "touch") onPoint(null);
+    },
+    onPointerDown: ({ pointerType }: PointerEvent) => {
+      isFirstTap.current = pointerType === "touch" && !isPointed;
+    },
+    onClick: (event: MouseEvent) => {
+      // a key's click counts no taps, whatever a finger did before it
+      if (!isFirstTap.current || event.detail === 0) return;
+      event.preventDefault();
+      onPoint(body.id);
+    },
     onFocus: () => onPoint(body.id),
     onBlur: () => onPoint(null),
   };
-  return "to" in body ? (
-    <Link to={body.to} {...link}>
-      {children}
-    </Link>
-  ) : (
-    <a href={body.href} target="_blank" rel="noreferrer" {...link}>
-      {children}
-    </a>
+  return (
+    <>
+      {"to" in body ? (
+        <Link to={body.to} {...link}>
+          {children}
+        </Link>
+      ) : (
+        <a href={body.href} target="_blank" rel="noreferrer" {...link}>
+          {children}
+        </a>
+      )}
+      {reason && (
+        <span id={reasonId} hidden>
+          {reason}
+        </span>
+      )}
+    </>
   );
 }
 

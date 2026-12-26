@@ -346,7 +346,7 @@ export function LatestTile() {
           {isOffline ? "It couldn’t be read." : "Nothing happened yet."}
         </p>
       ) : (
-        <ul aria-live="polite" className="-mx-3 -my-1">
+        <ul className="-mx-3 -my-1">
           {lines.slice(0, FEW + 2).map((line) => (
             <ActivityRow
               key={line.id}

@@ -1,3 +1,4 @@
+import { keccak256, numberToHex } from "viem";
 import { describe, expect, it } from "vitest";
 
 import { RADIUS, spotsOf, starOf, type Ring } from "./orbit";
@@ -35,10 +36,33 @@ describe("starOf", () => {
 
   it("keeps every star in the sky and off the middle", () => {
     for (let i = 0; i < 300; i++) {
-      const address = `0x${(i * 0x9e3779b1).toString(16).padStart(14, "0").slice(-14).padEnd(40, "0")}`;
+      const address = keccak256(numberToHex(i)).slice(0, 42);
       const from = far(starOf(address));
       expect(from).toBeGreaterThanOrEqual(11);
       expect(from).toBeLessThanOrEqual(49);
     }
+  });
+
+  it("spreads the accounts all around, the first ones by address too", () => {
+    // what the indexer gives of more than it was asked for: 0x00… to 0x3f…
+    const first = Array.from({ length: 120 }, (_, i) => {
+      const start = Math.floor(i / 2)
+        .toString(16)
+        .padStart(2, "0");
+      return `0x${start}${keccak256(numberToHex(i)).slice(-38)}`;
+    });
+    const quarters = first.map((address) => {
+      const { x, y } = starOf(address);
+      return `${x < 50 ? "left" : "right"} ${y < 50 ? "top" : "bottom"}`;
+    });
+    for (const quarter of [
+      "left top",
+      "right top",
+      "left bottom",
+      "right bottom",
+    ])
+      expect(
+        quarters.filter((each) => each === quarter).length,
+      ).toBeGreaterThan(15);
   });
 });

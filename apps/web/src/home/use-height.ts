@@ -6,6 +6,8 @@ import {
   type RefObject,
 } from "react";
 
+import { holdInSight } from "@/lib/hold-in-sight";
+
 import { HEIGHTS, type Height } from "./sky-scenes";
 
 /** How long a scroll to a part of the page takes, at most: what it passes on the way isn't where one looks from. */
@@ -16,15 +18,23 @@ export const heightId = (height: Height) => `home-${height}`;
 
 /**
  * The height one looks from. Beside the page, the sky follows the part one
- * reads, and picking a height goes to its part. Above it, as on a phone, the
- * two are apart: picking a height moves the sky alone.
+ * reads, and picking a height goes to its part, and stays there while the page
+ * loads. Above it, as on a phone, the two are apart: picking a height moves the
+ * sky alone.
  */
 export function useHeight(sky: RefObject<HTMLElement | null>): {
   height: Height;
   pick: (height: Height) => void;
 } {
   const [height, setHeight] = useState<Height>("you");
-  const settled = useRef(0);
+  /** Lets go of the part that was picked, while the page is held on it. */
+  const release = useRef<(() => void) | null>(null);
+  const letGo = useCallback(() => {
+    release.current?.();
+    release.current = null;
+  }, []);
+  /** When one is there, at the latest. */
+  const arrivesBy = useRef(0);
   const isBeside = useCallback(
     () => !!sky.current && getComputedStyle(sky.current).position === "sticky",
     [sky],
@@ -36,7 +46,10 @@ export function useHeight(sky: RefObject<HTMLElement | null>): {
       return part ? [{ each, part }] : [];
     });
     const read = () => {
-      if (!isBeside() || Date.now() < settled.current) return;
+      if (!isBeside()) return;
+      if (Date.now() < arrivesBy.current && release.current) return;
+      // one moves with the scrollbar, which says nothing else
+      letGo();
       const isAtEnd =
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 4;
@@ -56,24 +69,29 @@ export function useHeight(sky: RefObject<HTMLElement | null>): {
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
+      letGo();
     };
-  }, [isBeside]);
+  }, [isBeside, letGo]);
 
   const pick = useCallback(
     (next: Height) => {
       setHeight(next);
+      letGo();
       if (!isBeside()) return;
-      settled.current = Date.now() + ON_THE_WAY;
       const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (next === "you")
-        window.scrollTo({ top: 0, behavior: isStill ? "auto" : "smooth" });
-      else
-        document.getElementById(heightId(next))?.scrollIntoView({
-          block: "start",
-          behavior: isStill ? "auto" : "smooth",
-        });
+      const behavior = isStill ? "auto" : "smooth";
+      const bring = () => {
+        arrivesBy.current = Date.now() + ON_THE_WAY;
+        if (next === "you") window.scrollTo({ top: 0, behavior });
+        else
+          document
+            .getElementById(heightId(next))
+            ?.scrollIntoView({ block: "start", behavior });
+      };
+      // what loads on the way pushes the part further down
+      release.current = holdInSight(document.body, bring, letGo);
     },
-    [isBeside],
+    [isBeside, letGo],
   );
   return { height, pick };
 }

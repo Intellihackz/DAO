@@ -41,10 +41,14 @@ export function spotsOf(
 const chanceOf = (address: string, from: number) =>
   parseInt(address.slice(from, from + 6), 16) / 0xffffff;
 
-/** Where an account's star is: its own place, always the same, clear of the middle. */
+/**
+ * Where an account's star is: its own place, always the same, clear of the
+ * middle. It is told by the end of the address, since the indexer gives the
+ * first ones by address when there are many, and they start alike.
+ */
 export function starOf(address: string): Spot {
-  const angle = chanceOf(address, 2) * TURN;
+  const angle = chanceOf(address, 36) * TURN;
   // spread by area, or the stars would gather near the middle
-  const far = 11 + 38 * Math.sqrt(chanceOf(address, 8));
+  const far = 11 + 38 * Math.sqrt(chanceOf(address, 30));
   return { x: 50 + far * Math.cos(angle), y: 50 + far * Math.sin(angle) };
 }

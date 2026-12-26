@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Gem } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
@@ -75,14 +75,25 @@ const SCENES: Scene[] = [
 
 function Page() {
   const [height, setHeight] = useState<Height>("you");
-  return <Sky scenes={SCENES} height={height} onHeight={setHeight} />;
+  return (
+    <>
+      <Sky scenes={SCENES} height={height} onHeight={setHeight} />
+      <output>{useLocation().pathname}</output>
+    </>
+  );
 }
+/** Where a link led. */
+const address = () => screen.getByRole("status").textContent;
 const open = () =>
   render(
     <MemoryRouter>
       <Page />
     </MemoryRouter>,
   );
+/** What the map says above it. */
+const caption = () =>
+  screen.getByRole("region", { name: "Where you stand" }).querySelector("p")
+    ?.textContent;
 /** What is around someone, reachable or not. */
 const around = (name: string) =>
   screen.getByRole("list", { name: `Around ${name}`, hidden: true });
@@ -123,16 +134,75 @@ describe("The sky", () => {
     });
     expect(zet.getAttribute("href")).toBe(`/members/${ZET}`);
     fireEvent.pointerEnter(zet);
-    expect(screen.getByText("trusts")).toBeTruthy();
-    expect(screen.queryByText("1 person vouches for you.")).toBeNull();
+    expect(caption()).toMatch(/^zet\.trust, trusts, saulo\.trust$/);
     fireEvent.pointerLeave(zet);
-    expect(screen.getByText("1 person vouches for you.")).toBeTruthy();
+    expect(caption()).toBe("1 person vouches for you.");
     fireEvent.focus(zet);
-    expect(screen.getByText("trusts")).toBeTruthy();
+    expect(caption()).toMatch(/trusts/);
     // going up lets go of it
     fireEvent.click(screen.getByRole("button", { name: "Intuition" }));
-    expect(screen.queryByText("trusts")).toBeNull();
-    expect(screen.getByText("Each dot is someone who staked.")).toBeTruthy();
+    expect(caption()).toBe("Each dot is someone who staked.");
+  });
+
+  it("tells who doesn’t see it why something is there, with its name", () => {
+    open();
+    const ana = screen.getByRole("link", { name: "ana.eth" });
+    const why = (link: HTMLElement) =>
+      document.getElementById(link.getAttribute("aria-describedby") ?? "")
+        ?.textContent;
+    expect(why(ana)).toBe("follows saulo.trust");
+    fireEvent.click(screen.getByRole("button", { name: "The DAO" }));
+    expect(why(screen.getByRole("link", { name: "Openness" }))).toBe(
+      "Openness leads",
+    );
+  });
+
+  it("keeps the names it has no room for on a phone, for who doesn’t see them", () => {
+    open();
+    const { className } = within(
+      screen.getByRole("link", { name: "ana.eth" }),
+    ).getByText("ana.eth");
+    expect(className).toContain("@max-md:sr-only");
+    expect(className).not.toContain("hidden");
+  });
+
+  it("says why at the first tap, and opens at the next", () => {
+    open();
+    const zet = screen.getByRole("link", { name: "zet.trust" });
+    /** What a finger does, in the order a browser says it. */
+    const tap = (link: HTMLElement) => {
+      const finger = { pointerType: "touch" };
+      fireEvent.pointerEnter(link, finger);
+      fireEvent.pointerDown(link, finger);
+      fireEvent.pointerUp(link, finger);
+      fireEvent.pointerLeave(link, finger);
+      act(() => link.focus());
+      fireEvent.click(link, { detail: 1 });
+    };
+    tap(zet);
+    expect(caption()).toMatch(/^zet\.trust, trusts/);
+    expect(address()).toBe("/");
+    tap(screen.getByRole("link", { name: "ana.eth" }));
+    expect(caption()).toMatch(/^ana\.eth, follows/);
+    expect(address()).toBe("/");
+    tap(screen.getByRole("link", { name: "ana.eth" }));
+    expect(address()).toBe(`/members/${ANA}`);
+  });
+
+  it("opens at once with a mouse, and with a key, even after a finger slid over it", () => {
+    open();
+    const [zet, ana] = ["zet.trust", "ana.eth"].map((name) =>
+      screen.getByRole("link", { name }),
+    );
+    fireEvent.pointerEnter(zet, { pointerType: "mouse" });
+    fireEvent.pointerDown(zet, { pointerType: "mouse" });
+    fireEvent.click(zet, { detail: 1 });
+    expect(address()).toBe(`/members/${ZET}`);
+    fireEvent.pointerDown(ana, { pointerType: "touch" });
+    fireEvent.pointerCancel(ana, { pointerType: "touch" });
+    // Enter
+    fireEvent.click(ana, { detail: 0 });
+    expect(address()).toBe(`/members/${ANA}`);
   });
 
   it("is one stop for the Tab key, and the arrows go around it", () => {
@@ -145,7 +215,7 @@ describe("The sky", () => {
     expect(document.activeElement).toBe(links[1]);
     // Shift and Tab come back to where one was
     expect(stops()).toEqual([-1, 0]);
-    expect(screen.getByText("follows")).toBeTruthy();
+    expect(caption()).toMatch(/follows/);
     fireEvent.keyDown(links[1], { key: "ArrowDown" });
     expect(document.activeElement).toBe(links[0]);
     fireEvent.keyDown(links[0], { key: "ArrowLeft" });
@@ -166,10 +236,9 @@ describe("The sky", () => {
     );
     const { rerender } = render(you(SCENES[0].bodies));
     fireEvent.pointerEnter(screen.getByRole("link", { name: "ana.eth" }));
-    expect(screen.getByText("follows")).toBeTruthy();
+    expect(caption()).toMatch(/follows/);
     rerender(you(SCENES[0].bodies.slice(0, 1)));
-    expect(screen.queryByText("follows")).toBeNull();
-    expect(screen.getByText("1 person vouches for you.")).toBeTruthy();
+    expect(caption()).toBe("1 person vouches for you.");
   });
 
   it("opens an app on its own site, and says a few words where there is no claim", () => {
@@ -179,6 +248,6 @@ describe("The sky", () => {
     expect(sofia.getAttribute("target")).toBe("_blank");
     fireEvent.click(screen.getByRole("button", { name: "The DAO" }));
     fireEvent.focus(screen.getByRole("link", { name: "Openness" }));
-    expect(screen.getByText("Openness leads")).toBeTruthy();
+    expect(caption()).toBe("Openness leads");
   });
 });
