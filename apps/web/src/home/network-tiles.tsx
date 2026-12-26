@@ -1,5 +1,4 @@
-import { Suspense, type ReactNode } from "react";
-import { Await } from "react-router";
+import type { ReactNode } from "react";
 
 import type { CalendarEvent } from "@intuition-box/core/community/calendar";
 import { INTUITION } from "@intuition-box/core/intuition/network";
@@ -16,6 +15,7 @@ import {
 import { formatEther } from "viem";
 
 import { accountName, shortAddress } from "@/components/account";
+import { Streamed } from "@/components/streamed";
 import {
   BLOG_URL,
   CALENDAR_URL,
@@ -214,8 +214,15 @@ export function AppsTile() {
 }
 
 export interface CommunityProps {
-  community: Promise<Community>;
+  community: Promise<Community | null>;
 }
+
+const NOTHING_READ: Community = {
+  events: null,
+  articles: null,
+  shipped: null,
+  crowd: null,
+};
 
 /** A tile told from what the server reads elsewhere, once it has. */
 function Read({
@@ -223,9 +230,12 @@ function Read({
   children,
 }: CommunityProps & { children: (community: Community) => ReactNode }) {
   return (
-    <Suspense fallback={<Skeleton className="h-28 rounded-md" />}>
-      <Await resolve={community}>{children}</Await>
-    </Suspense>
+    <Streamed
+      read={community}
+      fallback={<Skeleton className="h-28 rounded-md" />}
+    >
+      {(read) => children(read ?? NOTHING_READ)}
+    </Streamed>
   );
 }
 

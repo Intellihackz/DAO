@@ -24,6 +24,9 @@ related to the app, its people, its partners, the network and the news, seen fro
 - **Nothing needs a key, and no other site learns who visits.** The browser reads the indexer of the visitor's network.
   The server reads the community's calendar, GitHub, Discord and the blog, once for everyone, and keeps the last good
   answer. What can't be read says so, in its own tile.
+- **What comes late costs its own tile.** The page is sent at once, and the treasury and the community after it. React
+  Router turns an answer that takes 5 seconds into an error of the whole page, so the server stops waiting a little
+  before. The read goes on, and the next page has it.
 - **What changed since the last visit is kept in the browser**, by wallet and network, as the inbox's marks are.
 - **The home has no news of its own.** Its lines are the inbox's, read in either place.
 

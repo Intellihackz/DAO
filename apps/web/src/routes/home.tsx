@@ -2,6 +2,7 @@ import { getCommunity } from "@/home/community.server";
 import { Home } from "@/home/home";
 import { MyHome } from "@/home/my-home";
 import type { HomeTreasury } from "@/home/types";
+import { inTime } from "@/lib/in-time.server";
 import { skipQueryChanges } from "@/lib/skip-query-changes";
 import { useAuth } from "@/lib/use-auth";
 import { getTreasury } from "@/treasury/treasury.server";
@@ -22,7 +23,10 @@ async function readTreasury(): Promise<HomeTreasury | null> {
 
 export function loader() {
   // not waited for: the page shows at once, and these come in after it
-  return { treasury: readTreasury(), community: getCommunity() };
+  return {
+    treasury: inTime(readTreasury()),
+    community: inTime(getCommunity()),
+  };
 }
 
 // the composer lives in the query

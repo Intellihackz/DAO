@@ -52,7 +52,7 @@ export interface MyHomeProps {
   /** The visitor's wallet. */
   me: Address;
   treasury: Promise<HomeTreasury | null>;
-  community: Promise<Community>;
+  community: Promise<Community | null>;
 }
 
 /** What a change is called, "3 new entries". */

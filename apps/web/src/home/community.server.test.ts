@@ -94,6 +94,18 @@ describe("getCommunity", () => {
     expect((await getCommunity()).shipped).toHaveLength(1);
   });
 
+  it("still has the rest when the calendar can’t be made sense of", async () => {
+    vi.doMock("@intuition-box/core/community/calendar", () => ({
+      upcomingEvents: () => {
+        throw new RangeError("Invalid time zone specified");
+      },
+    }));
+    const community = await getCommunity();
+    vi.doUnmock("@intuition-box/core/community/calendar");
+    expect(community.events).toBeNull();
+    expect(community.crowd?.online).toBe(961);
+  });
+
   it("keeps the last good answer when a place goes down", async () => {
     await getCommunity();
     answers["discord.com"] = () => new Response("", { status: 500 });

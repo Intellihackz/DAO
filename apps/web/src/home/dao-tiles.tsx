@@ -1,5 +1,4 @@
-import { Suspense } from "react";
-import { Await, Link } from "react-router";
+import { Link } from "react-router";
 
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
 import { Skeleton } from "@waveso/ui/skeleton";
@@ -9,6 +8,7 @@ import type { Address } from "viem";
 import { ActivityRow } from "@/activity/activity-row";
 import { useActivityLines } from "@/activity/use-activity-lines";
 import { StageBadge } from "@/components/stage-badge";
+import { Streamed } from "@/components/streamed";
 import { SupportBar } from "@/components/support-bar";
 import { mostBacked, newest } from "@/components/view-items";
 import { useValues } from "@/dao/use-claim-items";
@@ -210,17 +210,18 @@ export function TreasuryTile({
 }) {
   return (
     <Tile title="Treasury" icon={Landmark} to="/treasury">
-      <Suspense fallback={<Skeleton className="h-24 rounded-md" />}>
-        <Await resolve={treasury}>
-          {(read) =>
-            read ? (
-              <Months {...read} />
-            ) : (
-              <p className="text-muted">It couldn’t be read just now.</p>
-            )
-          }
-        </Await>
-      </Suspense>
+      <Streamed
+        read={treasury}
+        fallback={<Skeleton className="h-24 rounded-md" />}
+      >
+        {(read) =>
+          read ? (
+            <Months {...read} />
+          ) : (
+            <p className="text-muted">It couldn’t be read just now.</p>
+          )
+        }
+      </Streamed>
     </Tile>
   );
 }

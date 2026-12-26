@@ -1,5 +1,5 @@
-import { Suspense, type ReactNode } from "react";
-import { Await, Link } from "react-router";
+import type { ReactNode } from "react";
+import { Link } from "react-router";
 
 import {
   MONTHLY_BUDGET_USD,
@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { Streamed } from "@/components/streamed";
 import { mostBacked, newest } from "@/components/view-items";
 import { claimItems } from "@/dao/claim-view";
 import { useDaoClaims } from "@/dao/dao-claims";
@@ -133,11 +134,9 @@ export function Home({ treasury }: HomeProps) {
             Who has a vote. Anyone nominates an account, and the community
             signals who should be in.
           </Area>
-          <Suspense fallback={<TreasuryArea isLoading />}>
-            <Await resolve={treasury}>
-              {(read) => <TreasuryArea usd={read?.totalUsd} />}
-            </Await>
-          </Suspense>
+          <Streamed read={treasury} fallback={<TreasuryArea isLoading />}>
+            {(read) => <TreasuryArea usd={read?.totalUsd} />}
+          </Streamed>
           <Area
             to="/budget"
             icon={ChartPie}

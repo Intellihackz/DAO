@@ -1,5 +1,8 @@
 import { articlesOf } from "@intuition-box/core/community/articles";
-import { upcomingEvents } from "@intuition-box/core/community/calendar";
+import {
+  upcomingEvents,
+  type CalendarEvent,
+} from "@intuition-box/core/community/calendar";
 import { crowdOf } from "@intuition-box/core/community/discord";
 import { shippedOf } from "@intuition-box/core/community/shipped";
 
@@ -38,12 +41,26 @@ async function ask(url: string): Promise<Response> {
   return response;
 }
 
-/** The calendar as it is written: what is to come is worked out for each visitor. */
+/** The calendar as it is written: what is to come moves on with the clock. */
 async function readCalendar(): Promise<string> {
   const calendar = await (await ask(CALENDAR)).text();
   if (!calendar.startsWith("BEGIN:VCALENDAR"))
     throw new Error("The calendar answered with something else");
   return calendar;
+}
+
+/** What is to come in the calendar, or null when nothing can be made of it. */
+function eventsIn(calendar: string | undefined): CalendarEvent[] | null {
+  if (!calendar) return null;
+  try {
+    return upcomingEvents(calendar, {
+      now: new Date(),
+      days: DAYS_AHEAD,
+    }).slice(0, SHOWN);
+  } catch (error) {
+    console.error("Making sense of the community's calendar failed", error);
+    return null;
+  }
 }
 
 export async function getCommunity(): Promise<Community> {
@@ -61,12 +78,7 @@ export async function getCommunity(): Promise<Community> {
     ),
   ]);
   return {
-    events: calendar.data
-      ? upcomingEvents(calendar.data, {
-          now: new Date(),
-          days: DAYS_AHEAD,
-        }).slice(0, SHOWN)
-      : null,
+    events: eventsIn(calendar.data),
     articles: articles.data?.slice(0, SHOWN) ?? null,
     shipped: shipped.data?.slice(0, SHOWN) ?? null,
     crowd: crowd.data ?? null,
