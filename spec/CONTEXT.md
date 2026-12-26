@@ -54,6 +54,18 @@ _Avoid_: owner, admin (an admin schedules quests).
 nor as money out.
 _Avoid_: refill (in the code), self-transfer.
 
+**Home**: the app's first page. To a visitor it says what the DAO is and what its members decide.
+With a wallet connected it is theirs, and shows what surrounds them from three heights.
+_Avoid_: dashboard (in the app's words), feed, landing page.
+
+**Height**: how far one looks from on the home: You (what is yours and who vouches for you), The DAO
+(what members decide, and who they are) and Intuition (the whole network and its community).
+_Avoid_: level, tab, zoom.
+
+**Brief**: the one thing the home says first: what the DAO needs from the visitor now, else what
+comes next.
+_Avoid_: headline, summary, notification (the inbox has the news).
+
 ## Quests
 
 **Quest**: a weekly assignment with a brief and a cash reward shared by three winners.
