@@ -13,7 +13,6 @@ const quests = vi.fn<() => object[]>();
 const entries = vi.fn<() => object[]>();
 const members = vi.fn<() => string[]>();
 const voted = vi.fn<() => number>();
-const unread = vi.fn<() => number>();
 const questsError = vi.fn<() => Error | null>();
 const entriesError = vi.fn<() => Error | null>();
 const membersError = vi.fn<() => Error | null>();
@@ -55,9 +54,6 @@ vi.mock("@/quests/standings", () => ({
 }));
 vi.mock("@/dao/dao-claims", () => ({
   useDaoClaims: () => ({ data: { triples: [{}, {}] } }),
-}));
-vi.mock("@/inbox/inbox-context", () => ({
-  useInbox: () => ({ unread: unread() }),
 }));
 vi.mock("@/members/use-account-names", () => ({
   useAccountNames: () => ({ nameOf: () => "saulo.trust" }),
@@ -118,10 +114,8 @@ const live = {
   stage: "live",
   reward: "250 USDC",
 };
-const entry = (shares?: string) => ({
-  positions: shares ? [{ shares }] : [],
-  counter_positions: [],
-});
+/** The tile of the quest under way. */
+const week = () => screen.getByRole("region", { name: "This week’s quest" });
 
 beforeEach(() => {
   localStorage.clear();
@@ -131,16 +125,15 @@ beforeEach(() => {
   vouchers.mockReturnValue({ trust: 25, isWhole: true });
   askedFor.mockClear();
   quests.mockReturnValue([{ ...live, start: at(-5.2), end: at(1.2) }]);
-  entries.mockReturnValue([entry(), entry(), entry()]);
+  entries.mockReturnValue([{}, {}, {}]);
   members.mockReturnValue([ME, "0x2", "0x3"]);
   voted.mockReturnValue(0);
-  unread.mockReturnValue(1);
 });
 afterEach(() => vi.useRealTimers());
 
 describe("The home of someone with a wallet", () => {
   // first: a page finds the visit before once
-  it("says what is new since they were last here", () => {
+  it("says under their name what is new since they were last here", () => {
     localStorage.setItem(
       `quest:home:testnet:${ME.toLowerCase()}`,
       JSON.stringify({
@@ -151,96 +144,30 @@ describe("The home of someone with a wallet", () => {
         },
       }),
     );
-    entries.mockReturnValue([...Array(5)].map(() => entry()));
+    entries.mockReturnValue([{}, {}, {}, {}, {}]);
     const { container } = open();
     const day = at(-3).toLocaleDateString("en-US", { weekday: "long" });
-    expect(container.textContent).toContain(`Since ${day}, 2 new entries.`);
+    expect(container.textContent).toMatch(
+      new RegExp(`^Hello, saulo\\.trustSince ${day}, 2 new entries\\.`),
+    );
   });
 
-  it("greets them, and asks a member to vote before all else", () => {
+  it("greets them, and leaves what needs them to the inbox", () => {
     const { container } = open();
     expect(
       screen.getByRole("heading", { level: 1, name: "Hello, saulo.trust" }),
     ).toBeTruthy();
-    expect(container.textContent).toContain(
-      "Give feedback closes in 28 hours and you haven’t voted. No member has voted yet, so yours would be the first.",
+    expect(container.querySelector("header")?.textContent).toBe(
+      "Hello, saulo.trust",
     );
+    expect(container.querySelector("header")?.querySelector("a")).toBeNull();
+  });
+
+  it("has the three heights, from what is theirs to the network", () => {
+    open();
     expect(
-      screen.getByRole("link", { name: "Vote now" }).getAttribute("href"),
-    ).toBe("/quests/q1#entries");
-    expect(
-      screen
-        .getByRole("link", { name: "Inbox, 1 unread" })
-        .getAttribute("href"),
-    ).toBe("/inbox");
-  });
-
-  it("knows a stake on an entry as their vote, whichever side", () => {
-    voted.mockReturnValue(2);
-    entries.mockReturnValue([
-      entry(),
-      { positions: [], counter_positions: [{ shares: "5" }] },
-    ]);
-    const { container } = open();
-    expect(container.textContent).toContain(
-      "You voted on Give feedback, and so did 1 other member of 3.",
-    );
-    expect(
-      screen.getByRole("link", { name: "See where it stands" }),
-    ).toBeTruthy();
-  });
-
-  it("doesn’t ask for a vote when it can’t tell whether they voted", () => {
-    entriesError.mockReturnValue(new Error("503"));
-    const { container } = open();
-    expect(container.textContent).toContain(
-      "Give feedback closes in 28 hours.",
-    );
-    expect(container.textContent).not.toContain("you haven’t voted");
-    expect(screen.getByRole("link", { name: "See the entries" })).toBeTruthy();
-  });
-
-  it("doesn’t say who voted when that couldn’t be read", () => {
-    standingsError.mockReturnValue(new Error("503"));
-    const { container } = open();
-    expect(container.textContent).toContain(
-      "Give feedback closes in 28 hours and you haven’t voted.Vote now",
-    );
-    expect(container.textContent).not.toContain("No member has voted");
-    expect(container.textContent).not.toContain("0 of 3");
-    entries.mockReturnValue([entry("5")]);
-    expect(open().container.textContent).toContain(
-      "You voted on Give feedback. It closes in 28 hours.",
-    );
-  });
-
-  it("doesn’t take a member for someone else when the members couldn’t be read", () => {
-    membersError.mockReturnValue(new Error("503"));
-    const { container } = open();
-    expect(screen.getByRole("link", { name: "See the entries" })).toBeTruthy();
-    expect(container.textContent).not.toContain("Anyone can enter");
-    expect(container.textContent).not.toContain("of 0");
-  });
-
-  it("counts one as one", () => {
-    voted.mockReturnValue(1);
-    expect(open().container.textContent).toContain("1 of 3 members has voted.");
-    quests.mockReturnValue([{ id: "p1", title: "A", stage: "proposed" }]);
-    expect(open().container.textContent).toContain(
-      "1 proposal waits for your stake.",
-    );
-  });
-
-  it("speaks of one quest throughout when two run, the one that ends first", () => {
-    quests.mockReturnValue([
-      { ...live, id: "q2", title: "Later", start: at(-1), end: at(6) },
-      { ...live, start: at(-5.2), end: at(1.2) },
-    ]);
-    const { container } = open();
-    expect(container.textContent).toContain("Give feedback closes in 28 hours");
-    const week = screen.getByRole("region", { name: "This week’s quest" });
-    expect(within(week).getByText("Give feedback")).toBeTruthy();
-    expect(askedFor).toHaveBeenLastCalledWith("q1");
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+    ).toEqual(["You", "The DAO", "Intuition"]);
   });
 
   it("keeps for the next visit only what was read", () => {
@@ -255,44 +182,27 @@ describe("The home of someone with a wallet", () => {
       ).now.counts,
     ).toEqual({ "entries:q1": 3, values: 2 });
   });
+});
 
-  it("says that the quests couldn’t be read, and not that none runs", () => {
-    quests.mockReturnValue([]);
-    questsError.mockReturnValue(new Error("503"));
-    const { container } = open();
-    expect(container.textContent).toContain(
-      "The quests couldn’t be read. Refresh the page to try again.",
-    );
-    expect(container.textContent).not.toContain("No quest is");
-  });
-
-  it("invites someone who has no vote to enter", () => {
-    members.mockReturnValue(["0x2"]);
+describe("Its week", () => {
+  it("says where the quest stands", () => {
     open();
+    expect(within(week()).getByText("Give feedback")).toBeTruthy();
     expect(
-      screen
-        .getByRole("link", { name: "Submit an entry" })
-        .getAttribute("href"),
-    ).toBe("/?new=entry&to=q1");
+      within(week()).getByRole("img", { name: "Day 6 of 6" }),
+    ).toBeTruthy();
+    expect(within(week()).getByText("0 of 3")).toBeTruthy();
+    expect(within(week()).getByText("250 USDC")).toBeTruthy();
   });
 
-  it("asks nobody to vote on a quest nobody has entered", () => {
-    entries.mockReturnValue([]);
-    const { container } = open();
-    expect(container.textContent).toContain(
-      "Give feedback closes in 28 hours. Nobody has entered yet, and the best three share the reward.",
-    );
-    expect(screen.getByRole("link", { name: "Submit an entry" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Vote now" })).toBeNull();
-  });
-
-  it("says where the week stands", () => {
+  it("is of the one that ends first when two run", () => {
+    quests.mockReturnValue([
+      { ...live, id: "q2", title: "Later", start: at(-1), end: at(6) },
+      { ...live, start: at(-5.2), end: at(1.2) },
+    ]);
     open();
-    const week = screen.getByRole("region", { name: "This week’s quest" });
-    expect(within(week).getByText("Give feedback")).toBeTruthy();
-    expect(within(week).getByRole("img", { name: "Day 6 of 6" })).toBeTruthy();
-    expect(within(week).getByText("0 of 3")).toBeTruthy();
-    expect(within(week).getByText("250 USDC")).toBeTruthy();
+    expect(within(week()).getByText("Give feedback")).toBeTruthy();
+    expect(askedFor).toHaveBeenLastCalledWith("q1");
   });
 
   it("counts no vote before the votes are in, and names no reward nobody set", () => {
@@ -301,15 +211,33 @@ describe("The home of someone with a wallet", () => {
       { ...live, reward: undefined, start: at(-5.2), end: at(1.2) },
     ]);
     open();
-    const week = screen.getByRole("region", { name: "This week’s quest" });
-    expect(within(week).queryByText("0 of 3")).toBeNull();
-    expect(within(week).getByText("None yet")).toBeTruthy();
+    expect(within(week()).queryByText("0 of 3")).toBeNull();
+    expect(within(week()).getByText("None yet")).toBeTruthy();
   });
 
-  it("has the three heights, from what is theirs to the network", () => {
+  it.each([
+    ["the votes", standingsError],
+    ["the members", membersError],
+  ])("doesn’t say that nobody voted when %s couldn’t be read", (_, error) => {
+    error.mockReturnValue(new Error("503"));
     open();
-    expect(
-      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-    ).toEqual(["You", "The DAO", "Intuition"]);
+    expect(within(week()).getByText("Unread")).toBeTruthy();
+    expect(week().textContent).not.toMatch(/0 of/);
+  });
+
+  it("doesn’t say that there is no entry when they couldn’t be read", () => {
+    entriesError.mockReturnValue(new Error("503"));
+    open();
+    expect(within(week()).getByText("Unread")).toBeTruthy();
+  });
+
+  it("tells quests that couldn’t be read from none under way", () => {
+    quests.mockReturnValue([]);
+    const { unmount } = open();
+    expect(week().textContent).toContain("No quest is under way.");
+    unmount();
+    questsError.mockReturnValue(new Error("503"));
+    open();
+    expect(week().textContent).toContain("The quests couldn’t be read.");
   });
 });

@@ -62,10 +62,6 @@ _Avoid_: dashboard (in the app's words), feed, landing page.
 (what members decide, and who they are) and Intuition (the whole network and its community).
 _Avoid_: level, tab, zoom.
 
-**Brief**: the one thing the home says first: what the DAO needs from the visitor now, else what
-comes next.
-_Avoid_: headline, summary, notification (the inbox has the news).
-
 ## Quests
 
 **Quest**: a weekly assignment with a brief and a cash reward shared by three winners.

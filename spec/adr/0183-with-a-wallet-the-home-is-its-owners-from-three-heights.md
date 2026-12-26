@@ -3,8 +3,8 @@
 **Status:** Proposed (Claude, 2026-12-26). Saulo asked for it, saw a prototype with his own data, and said to build it.
 **Date:** 2026-12-26
 **Extends:** 0179 (the inbox), 0034 (the banner to the onboarding)
-**Details:** [the plan](../plan/home.md), `apps/web/src/home/`, `packages/core/src/dao/brief.ts`,
-`packages/core/src/community/`, `packages/core/src/intuition/pulse.ts`
+**Details:** [the plan](../plan/home.md), `apps/web/src/home/`, `packages/core/src/community/`,
+`packages/core/src/intuition/pulse.ts`
 
 ## Context
 
@@ -15,9 +15,8 @@ related to the app, its people, its partners, the network and the news, seen fro
 ## Decision
 
 - **A visitor keeps the home there was.** With a wallet connected the page is its owner's.
-- **It says one thing first**, what the DAO needs from them now, else what comes next. The rules are plain functions
-  in `packages/core`, for the Discord bot too. When the page can't tell whether they voted, it doesn't ask them to.
-- **Everything else is ordered by how far one looks from**, You, The DAO and Intuition, and not by kind of data.
+- **Everything is ordered by how far one looks from**, You, The DAO and Intuition, and not by kind of data. What the DAO
+  needs from them comes first, as the lines of their inbox.
 - **A map shows the same three heights.** Whoever was in the middle takes a place among others one height up. It is
   still at rest, and draws no line until one points at something, since every line at once would be a web. Then it
   draws one claim, with its three parts.
@@ -39,6 +38,9 @@ related to the app, its people, its partners, the network and the news, seen fro
 
 - **A grid of tiles one arranges.** It asks for work before it gives anything, and everything on it weighs the same.
   Hiding a tile can come later.
+- **One sentence before all else**, what the DAO needs from them now, with the buttons that answer it. It was built
+  first. Saulo took it out once he used the page (2026-12-26), since the inbox says the same right under it and the
+  sidebar leads to both places.
 - **Three tabs.** What isn't on the first one isn't seen. One page shows all of it, and the buttons go to its parts.
 - **A map of every link.** It is a web nobody reads.
 - **A feed of posts from X.** X gives nothing without paying. The plan has another way, links that members pick with
@@ -49,4 +51,4 @@ related to the app, its people, its partners, the network and the news, seen fro
 - The home asks the indexer for about 20 things on arrival and 10 more as one reads down, near what testnet's allows in
   a minute to someone who moves fast.
 - Testnet has no app and no price to show, so its last height is the emptier one.
-- A new thing goes to the height it belongs to, never to the top: there is one sentence there.
+- A new thing goes to the height it belongs to, never to the top, which greets and says what is new.

@@ -20,16 +20,13 @@ A page with everything on it is a wall. This one has an order, how far one looks
 | The DAO | What do we decide, and who are we? | the week's quest, the members, the treasury, the values, the last activity |
 | Intuition | What goes on around us? | stakes by day, the price of TRUST, the apps built on Intuition, the community's calendar, what was merged, Discord, the blog |
 
-Three things make it more than a list of tiles.
+Two things make it more than a list of tiles.
 
-1. **It speaks first.** The top of the page is one sentence in large type, the brief, with the one button that answers
-   it. "Give actionable feedback closes in 29 hours and you haven't voted. No member has voted yet, so yours would be
-   the first." Its rules are plain functions (`packages/core/src/dao/brief.ts`), so the Discord bot can say the same.
-2. **The sky.** Beside the page, a map shows who and what is around one at each height. Going up, all of one's people
+1. **The sky.** Beside the page, a map shows who and what is around one at each height. Going up, all of one's people
    sink into one's own face, which takes its seat among the members. Then the whole DAO becomes one of the apps around
    Intuition. It follows the page as one reads down. Nothing moves at rest and no line is drawn, since every line at
    once is a web. Pointing at someone draws the one claim that puts them there, with its three parts.
-3. **It remembers.** "Since Wednesday, 3 new entries and 2 new values." What was counted at the last visit stays in this
+2. **It remembers.** "Since Wednesday, 3 new entries and 2 new values." What was counted at the last visit stays in this
    browser, as what was read of the inbox does.
 
 ## Where everything comes from

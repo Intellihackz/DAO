@@ -1,15 +1,12 @@
 import { useRef, type ReactNode } from "react";
 
-import { briefOf, liveQuest } from "@intuition-box/core/dao/brief";
-import { sharesOf } from "@intuition-box/core/intuition/queries";
+import { liveQuest } from "@intuition-box/core/quests/live-quest";
 import { Skeleton } from "@waveso/ui/skeleton";
 import type { Address } from "viem";
 
-import { ButtonLink } from "@/components/button-link";
+import { PageHeader } from "@/components/page-header";
 import { WhenNear } from "@/components/when-near";
 import { useDaoClaims } from "@/dao/dao-claims";
-import { useInbox } from "@/inbox/inbox-context";
-import { INBOX_PATH } from "@/inbox/inbox-line";
 import { daysBetween } from "@/lib/relative-time";
 import { useNow } from "@/lib/use-now";
 import { useAccountNames } from "@/members/use-account-names";
@@ -18,7 +15,6 @@ import { useQuestMembers, useQuestStandings } from "@/quests/standings";
 import { useQuestTriples } from "@/quests/use-quest-triples";
 import { useDatedQuests } from "@/quests/use-quests";
 
-import { BriefLine } from "./brief-line";
 import {
   LatestTile,
   MembersTile,
@@ -82,9 +78,9 @@ const listed = (parts: readonly string[]) =>
     : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 
 /**
- * The home of someone whose wallet is connected (glossary, Home): the one
- * thing the DAO needs from them, then everything around, from what is theirs
- * to the whole network. The sky beside it goes up as one reads down.
+ * The home of someone whose wallet is connected (glossary, Home): everything
+ * around them, from what is theirs to the whole network. What needs them is in
+ * the inbox, which comes first. The sky beside it goes up as one reads down.
  */
 export function MyHome({ me, treasury, community }: MyHomeProps) {
   const { quests, isLoading, error: questsError } = useDatedQuests();
@@ -101,40 +97,15 @@ export function MyHome({ me, treasury, community }: MyHomeProps) {
   } = useQuestMembers();
   const values = useDaoClaims("value");
   const vouchers = useVouchers(me);
-  const { unread } = useInbox();
   const { nameOf } = useAccountNames([me]);
   const now = useNow(60_000);
 
-  // a stake on either side of an entry is a vote
-  const hasVoted = entries
-    ? entries.triples.some(
-        (entry) =>
-          sharesOf(entry.positions) > 0n ||
-          sharesOf(entry.counter_positions) > 0n,
-      )
-    : null;
   // undefined while they are read, null when they couldn't be
   const voted = standings.isLoading
     ? undefined
     : standings.error
       ? null
       : standings.memberVoters;
-  const isRead =
-    !isLoading &&
-    !isLoadingMembers &&
-    (!live || ((!!entries || !!entriesError) && !standings.isLoading));
-  const brief = questsError
-    ? null
-    : isRead
-      ? briefOf({
-          quests,
-          isMember: membersError ? null : members.some((m) => m === me),
-          entries: entries ? entries.triples.length : null,
-          hasVoted,
-          members: members.length,
-          voted: voted ?? null,
-        })
-      : undefined;
 
   // what couldn't be read isn't counted: none today would be news of everyone next time
   const visit = useLastVisit(me, {
@@ -156,19 +127,11 @@ export function MyHome({ me, treasury, community }: MyHomeProps) {
 
   return (
     <div className="w-full py-6">
-      <header>
-        <h1 className="text-muted">Hello, {nameOf(me)}</h1>
-        <BriefLine brief={brief}>
-          <ButtonLink to={INBOX_PATH} variant="outline">
-            {unread > 0 ? `Inbox, ${unread} unread` : "Inbox"}
-          </ButtonLink>
-          {visit && news.length > 0 && (
-            <p className="basis-full text-sm text-muted @2xl:ml-2 @2xl:basis-auto">
-              Since {lastHere(visit.at, now)}, {listed(news)}.
-            </p>
-          )}
-        </BriefLine>
-      </header>
+      <PageHeader title={`Hello, ${nameOf(me)}`}>
+        {visit &&
+          news.length > 0 &&
+          `Since ${lastHere(visit.at, now)}, ${listed(news)}.`}
+      </PageHeader>
 
       <OnboardingBanner />
 

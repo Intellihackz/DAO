@@ -4,29 +4,18 @@ description: What the first page shows once your wallet is connected, how the ma
 ---
 
 <Facts>
-  <Fact value="1" label="thing to do next, said first" />
   <Fact value="3" label="heights to look from: you, the DAO, Intuition" />
+  <Fact value="4" label="things it counts since your last visit" />
   <Fact value="0" label="keys or accounts it needs" />
 </Facts>
 
-The home page is for everyone. To a visitor it says what the DAO is and what its members decide. Once your wallet is connected it is yours: what the DAO needs from you now, then everything around you, from what is yours to the whole network.
+The home page is for everyone. To a visitor it says what the DAO is and what its members decide. Once your wallet is connected it is yours: everything around you, from what is yours to the whole network.
 
-## What it says first
+## What is new
 
-One sentence at the top says the one thing that matters, with the button that answers it.
+Under your name, the page says what changed since you were last here: entries, members, values, and people who trust you. What the DAO needs from you is in your [inbox](/docs/guide/inbox), the first tile.
 
-| When                               | It says                                                | The button          |
-| ---------------------------------- | ------------------------------------------------------ | ------------------- |
-| You are a member and haven't voted | When the quest closes, and how many members have voted | Vote now            |
-| You voted                          | Who else has, and when it closes                       | See where it stands |
-| You are not a member               | When the quest closes, and that anyone can enter       | Submit an entry     |
-| Nobody has entered the quest yet   | When it closes, and that nobody has entered            | Submit an entry     |
-| No quest runs, and one is planned  | When the next one opens                                | Read the brief      |
-| Nothing is planned                 | How many proposals wait for a stake                    | Back one            |
-
-Beside it, the page says what is new since you were last here: entries, members, values, and people who trust you.
-
-What can't be read is left out, or the page says so. It never tells you that nobody voted, or that you didn't, unless it knows.
+What can't be read is left out, or its tile says so. It never tells you that nobody voted unless it knows.
 
 ## The three heights
 
@@ -54,4 +43,4 @@ The map shows who and what is around you at each height. Pick a height with its 
 
 The inbox tells what happened to what is yours, one line per item, and a line is read once you have seen it. The home says where everything stands. The lines it shows are the inbox's own, so one read in either place is read in both.
 
-Sources: ADR 0183, ADR 0179, ADR 0034, `spec/CONTEXT.md`, `spec/plan/home.md`, `packages/core/src/dao/brief.ts`, `apps/web/src/home/my-home.tsx`, `apps/web/src/home/brief-line.tsx`, `apps/web/src/home/sky.tsx`, `apps/web/src/home/use-scenes.ts`, `apps/web/src/home/use-last-visit.ts`, `apps/web/src/home/community.server.ts`
+Sources: ADR 0183, ADR 0179, ADR 0034, `spec/CONTEXT.md`, `spec/plan/home.md`, `apps/web/src/home/my-home.tsx`, `apps/web/src/home/sky.tsx`, `apps/web/src/home/use-scenes.ts`, `apps/web/src/home/use-last-visit.ts`, `apps/web/src/home/community.server.ts`
