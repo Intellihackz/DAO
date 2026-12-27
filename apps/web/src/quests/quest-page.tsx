@@ -94,7 +94,7 @@ function Quest({
     title: "Entries",
     children: entriesError ? (
       <p className="text-sm text-danger">
-        The entries couldn’t be loaded. Refresh the page to try again.
+        The entries couldn’t be loaded yet. The page keeps trying.
       </p>
     ) : !entries ? (
       <Skeleton className="h-72 rounded-lg" />

@@ -58,7 +58,9 @@ export function InboxTile({ me }: MineProps) {
       isWide
     >
       {error ? (
-        <p className="text-muted">It couldn’t be read. Refresh the page.</p>
+        <p className="text-muted">
+          It couldn’t be read yet. The page keeps trying.
+        </p>
       ) : !lines ? (
         <LinesSkeleton />
       ) : shown.length === 0 ? (

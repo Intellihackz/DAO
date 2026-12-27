@@ -51,7 +51,7 @@ related to the app, its people, its partners, the network and the news, seen fro
 
 ## Consequences
 
-- The home asks the indexer for about 20 things on arrival and 10 more as one reads down, near what testnet's allows in
-  a minute to someone who moves fast.
+- The home asks the indexer for about 30 things as it opens, and the indexer answers a browser 75 times a minute. What
+  it refuses is asked again by itself (ADR 0184).
 - Testnet has no app and no price to show, so its last height is the emptier one.
 - A new thing goes to the height it belongs to, never to the top, which greets and says what is new.

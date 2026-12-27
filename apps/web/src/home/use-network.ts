@@ -11,7 +11,11 @@ import { readWorth } from "@intuition-box/core/intuition/worth";
 import { useQuery } from "@tanstack/react-query";
 
 import { indexerRequest } from "@/delegation/use-delegation-env";
-import { intuitionKey, readOf } from "@/intuition/use-intuition-query";
+import {
+  askAgain,
+  intuitionKey,
+  readOf,
+} from "@/intuition/use-intuition-query";
 import { useNow } from "@/lib/use-now";
 
 /** What the home reads of Intuition as a whole, on the visitor's network. Not of the DAO, so a stake there doesn't ask for it again. */
@@ -23,6 +27,7 @@ const SLOW = {
   staleTime: 5 * MINUTE,
   retry: 1,
   refetchOnWindowFocus: true,
+  refetchInterval: askAgain(),
 } as const;
 
 /** What the network holds, how much is staked on it by day, and the price of TRUST. */
@@ -55,7 +60,7 @@ export const useLatestStakes = () =>
       queryKey: keyOf("latest-stakes"),
       queryFn: () =>
         readLatestStakes(indexerRequest, { now: new Date(), limit: 5 }),
-      refetchInterval: MINUTE / 2,
+      refetchInterval: askAgain(MINUTE / 2),
       retry: 1,
     }),
   );

@@ -6,6 +6,7 @@ import { INTUITION } from "@intuition-box/core/intuition/network";
 import { useQuery } from "@tanstack/react-query";
 
 import { indexerRequest } from "@/delegation/use-delegation-env";
+import { askAgain, readOf } from "@/intuition/use-intuition-query";
 
 const NONE: readonly KnownClaim[] = [];
 
@@ -23,10 +24,8 @@ export function useItemClaims(enabled: boolean): {
   claims: readonly KnownClaim[];
   error: unknown;
 } {
-  const query = useQuery({ ...itemClaimsQuery(), enabled });
-  return {
-    settled: query.isSuccess,
-    claims: query.data ?? NONE,
-    error: query.error,
-  };
+  const { data, error } = readOf(
+    useQuery({ ...itemClaimsQuery(), enabled, refetchInterval: askAgain() }),
+  );
+  return { settled: !!data, claims: data ?? NONE, error };
 }

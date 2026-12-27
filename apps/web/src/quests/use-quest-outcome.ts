@@ -20,6 +20,7 @@ import {
   useDelegationEnv,
 } from "@/delegation/use-delegation-env";
 import { useCurveId } from "@/intuition/multivault";
+import { askAgain, readOf } from "@/intuition/use-intuition-query";
 import { QUEST_ADMINS } from "@/lib/constants";
 import { useNow } from "@/lib/use-now";
 
@@ -37,6 +38,7 @@ const SESSION = {
   retry: (failures: number, error: Error) =>
     failures < (error instanceof EndNotReachedError ? 5 : 1),
   refetchOnWindowFocus: false,
+  refetchInterval: askAgain(),
 } as const;
 
 export interface QuestToCount {
@@ -52,7 +54,7 @@ export interface QuestToCount {
  *
  * It reuses the delegate signal's reads and cache keys (ADR 0021): an ended
  * quest's snapshot never changes, so it is read once per session. `canRead` is
- * false while the quest runs, and once the read has failed.
+ * false while the quest runs, and from when the read fails until it answers.
  */
 export function useQuestAtClose({ questId, end }: QuestToCount) {
   const curveId = useCurveId();
@@ -79,20 +81,24 @@ export function useQuestAtClose({ questId, end }: QuestToCount) {
   );
   const wanted = ended && !!questId && !!deps;
 
-  const claims = useQuery({
-    queryKey: ["delegate-signal", "claims"],
-    queryFn: () => readMembershipClaims(indexerRequest),
-    enabled: wanted,
-    ...SESSION,
-  });
-  const snapshot = useQuery({
-    queryKey: ["delegate-signal", "snapshot", curveId, questId, endDate],
-    queryFn: () =>
-      readQuestSnapshot(deps!, { id: questId!, endDate }, claims.data!),
-    enabled: wanted && !!claims.data,
-    ...SESSION,
-  });
-  const error = claims.error ?? snapshot.error ?? null;
+  const claims = readOf(
+    useQuery({
+      queryKey: ["delegate-signal", "claims"],
+      queryFn: () => readMembershipClaims(indexerRequest),
+      enabled: wanted,
+      ...SESSION,
+    }),
+  );
+  const snapshot = readOf(
+    useQuery({
+      queryKey: ["delegate-signal", "snapshot", curveId, questId, endDate],
+      queryFn: () =>
+        readQuestSnapshot(deps!, { id: questId!, endDate }, claims.data!),
+      enabled: wanted && !!claims.data,
+      ...SESSION,
+    }),
+  );
+  const error = claims.error ?? snapshot.error;
 
   const closed = useMemo(() => {
     if (!snapshot.data || !questId) return null;

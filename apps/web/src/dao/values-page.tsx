@@ -50,7 +50,7 @@ export function ValuesPage({ userAddress }: ValuesPageProps) {
       <div className="mt-6">
         {error ? (
           <ViewNote title="Values couldn’t be loaded">
-            Check your connection and refresh the page.
+            Check your connection. The page keeps trying.
           </ViewNote>
         ) : (
           <StakeView
