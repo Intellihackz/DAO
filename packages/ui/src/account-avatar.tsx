@@ -12,6 +12,7 @@ const SIZE = {
   xs: "size-5",
   default: "size-8",
   lg: "size-10",
+  xl: "size-16",
 } as const;
 
 export interface AccountAvatarProps {

@@ -1,8 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { useLocation } from "react-router";
 
-/** What tells that the reader moves the page. */
-const MOVES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+import { holdInSight } from "./hold-in-sight";
 
 /** The visits on which the reader moved, by their key: coming back to one is the router's, which remembers where they were. */
 const movedOn = new Set<string>();
@@ -19,20 +18,10 @@ export function useArrival(content: RefObject<HTMLElement | null>) {
     if (!hash || movedOn.has(key) || !content.current) return;
     const target = document.getElementById(hash.slice(1));
     if (!target) return;
-    target.scrollIntoView();
-    if (!("ResizeObserver" in window)) return;
-    const observer = new ResizeObserver(() => target.scrollIntoView());
-    const release = () => {
-      observer.disconnect();
-      for (const move of MOVES) window.removeEventListener(move, handleMove);
-    };
-    const handleMove = () => {
-      movedOn.add(key);
-      release();
-    };
-    observer.observe(content.current);
-    for (const move of MOVES)
-      window.addEventListener(move, handleMove, { passive: true });
-    return release;
+    return holdInSight(
+      content.current,
+      () => target.scrollIntoView(),
+      () => movedOn.add(key),
+    );
   }, [hash, key, content]);
 }

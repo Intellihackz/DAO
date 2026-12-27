@@ -14,6 +14,7 @@ import {
   type Query,
   type QueryKey,
   type UseQueryOptions,
+  type UseQueryResult,
 } from "@tanstack/react-query";
 
 /** How the key of an indexer read starts, to find in the cache what others have read. */
@@ -50,7 +51,7 @@ const beforeConnecting = (queryKey: QueryKey) =>
 /** What a part of the page needs to know of a read. */
 export interface IntuitionRead<TData> {
   data: TData | undefined;
-  /** It is read for the first time. */
+  /** It is read for the first time, or waits for a connection to be. */
   isLoading: boolean;
   /**
    * Why there is nothing to show. Data read again in vain stays as it was, with no
@@ -58,6 +59,20 @@ export interface IntuitionRead<TData> {
    */
   error: Error | null;
 }
+
+/** What a part of the page needs to know of a query. */
+export const readOf = <TData>({
+  data,
+  isPending,
+  fetchStatus,
+  isLoadingError,
+  error,
+}: UseQueryResult<TData, Error>): IntuitionRead<TData> => ({
+  data,
+  // one that is off is idle; with no connection it is paused, and has read nothing yet
+  isLoading: isPending && fetchStatus !== "idle",
+  error: isLoadingError ? error : null,
+});
 
 /**
  * react-query wrapper around gqlRequest.
@@ -107,7 +122,7 @@ export function useIntuitionQuery<TData, TVars = Record<string, unknown>>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, enabled, keyHash, query]);
 
-  const { data, isLoading, isLoadingError, error } = useQuery<TData, Error>({
+  const answer = useQuery<TData, Error>({
     queryKey,
     queryFn: () => gqlRequest<TData, TVars>(query, variables),
     refetchOnMount: (read) => !live || !!isOwn || !isKeptLive(read),
@@ -117,5 +132,5 @@ export function useIntuitionQuery<TData, TVars = Record<string, unknown>>(
       last?.queryHash === beforeConnecting(queryKey) ? seen : undefined,
     ...queryOptions,
   });
-  return { data, isLoading, error: isLoadingError ? error : null };
+  return readOf(answer);
 }
