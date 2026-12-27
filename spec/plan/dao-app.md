@@ -64,8 +64,12 @@ Until DNS moves, previews shared from `quest.dao.intuition.box` point at the new
 
 `apps/web/public/og.png` is redrawn in the old one's style: the logomark, "Intuition Box DAO",
 "Members decide its values, its members and its budget.", the five areas as pills, and
-`dao.intuition.box`. It was rendered from an HTML page with headless Chrome, at 1200 by 630;
-the page is not kept in the repository, as the old image's source was not.
+`dao.intuition.box`, at 1200 by 630. It is set in Wave Sans, the brand's next font (Saulo,
+2026-12-27), which the app takes in [pull request 79](https://github.com/intuition-box/DAO/pull/79).
+
+People see it at about a third of its size, so its words are heavier and brighter than a page's, and
+the name and the line under it share the same edges. They are the font's own outlines, since the
+picture before had fallen back to Helvetica. What drew it is not kept in the repository, as before.
 
 ### D5. The home page is the DAO's, the quests move to `/quests` (to confirm)
 
