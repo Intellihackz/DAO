@@ -17,6 +17,7 @@ import {
   useDelegationEnv,
 } from "@/delegation/use-delegation-env";
 import { useCurveId } from "@/intuition/multivault";
+import { askAgain, readOf } from "@/intuition/use-intuition-query";
 import { QUEST_ADMINS } from "@/lib/constants";
 import { useAuth } from "@/lib/use-auth";
 import { useNow } from "@/lib/use-now";
@@ -29,6 +30,8 @@ import { INBOX_PATH, leadsTo } from "./inbox-line";
 import { useInboxMarks } from "./inbox-marks";
 
 const MINUTE = 60_000;
+/** The pages that start with it: the home, and its own. */
+const STARTS_WITH_IT = ["/", INBOX_PATH];
 
 /** The stakes the inbox is told from, read again every few minutes, and after a transaction of the visitor's. */
 function useInboxReads(wallet: Address | undefined, enabled: boolean) {
@@ -36,27 +39,29 @@ function useInboxReads(wallet: Address | undefined, enabled: boolean) {
   const curveId = useCurveId();
   const { client, deployment } = useDelegationEnv();
   const canDelegate = !!client && deployment.kind === "deployed";
-  return useQuery({
-    queryKey: ["intuition", INTUITION.key, "inbox", wallet, curveId],
-    queryFn: async () => {
-      if (!wallet) throw new Error("Connect a wallet first");
-      const claims = await queryClient.fetchQuery(itemClaimsQuery());
-      const reads = await readInbox(wallet, {
-        gql: indexerRequest,
-        chain: canDelegate ? { id: DELEGATION_CHAIN_ID, client } : null,
-        curveId,
-        admins: QUEST_ADMINS.filter((a) => isAddress(a)).map((a) =>
-          getAddress(a),
-        ),
-        claims,
-        now: new Date(),
-      });
-      return { claims, ...reads };
-    },
-    enabled: enabled && !!wallet,
-    staleTime: MINUTE,
-    refetchInterval: 5 * MINUTE,
-  });
+  return readOf(
+    useQuery({
+      queryKey: ["intuition", INTUITION.key, "inbox", wallet, curveId],
+      queryFn: async () => {
+        if (!wallet) throw new Error("Connect a wallet first");
+        const claims = await queryClient.fetchQuery(itemClaimsQuery());
+        const reads = await readInbox(wallet, {
+          gql: indexerRequest,
+          chain: canDelegate ? { id: DELEGATION_CHAIN_ID, client } : null,
+          curveId,
+          admins: QUEST_ADMINS.filter((a) => isAddress(a)).map((a) =>
+            getAddress(a),
+          ),
+          claims,
+          now: new Date(),
+        });
+        return { claims, ...reads };
+      },
+      enabled: enabled && !!wallet,
+      staleTime: MINUTE,
+      refetchInterval: askAgain(5 * MINUTE),
+    }),
+  );
 }
 
 /** A voice as the inbox tells it. `collectionId` is every quest. */
@@ -79,14 +84,16 @@ export interface InboxProviderProps {
 
 /**
  * The visitor's inbox (glossary, Inbox; ADR 0179), for every page of the app.
- * It is read once the page has what it needs, or at once on its own. Seeing an
- * item reads its line, on its page or in a peek, however one got there.
+ * It is read once the page has what it needs, or at once where the page starts
+ * with it. Seeing an item reads its line, on its page or in a peek, however one
+ * got there.
  */
 export function InboxProvider({ children }: InboxProviderProps) {
   const { address: wallet } = useAuth();
   const location = useLocation();
   const hasTime = useSpareTime();
-  const enabled = !!wallet && (hasTime || location.pathname === INBOX_PATH);
+  const enabled =
+    !!wallet && (hasTime || STARTS_WITH_IT.includes(location.pathname));
   const {
     quests,
     isLoading,

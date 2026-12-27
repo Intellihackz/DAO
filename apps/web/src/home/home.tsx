@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { Streamed } from "@/components/streamed";
 import { mostBacked, newest } from "@/components/view-items";
 import { claimItems } from "@/dao/claim-view";
 import { useDaoClaims } from "@/dao/dao-claims";
@@ -24,19 +25,21 @@ import { OnboardingBanner } from "@/onboarding/onboarding-banner";
 import { useQuestMembers } from "@/quests/standings";
 import { useQuests } from "@/quests/use-quests";
 
+import type { HomeTreasury } from "./types";
+
 const usd = (amount: number) =>
   `$${amount.toLocaleString(LOCALE, { maximumFractionDigits: 0 })}`;
 
 export interface HomeProps {
-  /** What the DAO's Safes hold, in USD; null when it could not be read. */
-  treasuryUsd: number | null;
+  /** What the DAO's Safes hold; null when it could not be read. */
+  treasury: Promise<HomeTreasury | null>;
 }
 
 /**
  * The DAO's home: what members decide, one area per card, each with the one
  * figure that says where it stands and a link to its page.
  */
-export function Home({ treasuryUsd }: HomeProps) {
+export function Home({ treasury }: HomeProps) {
   const { quests, isLoading: loadingQuests } = useQuests();
   const { members, isLoading: loadingMembers } = useQuestMembers();
   const values = useDaoClaims("value");
@@ -61,10 +64,10 @@ export function Home({ treasuryUsd }: HomeProps) {
         />
         <div className="mx-auto max-w-3xl pt-4 text-center @3xl:pt-6">
           <h1 className="ib-title pb-1 text-4xl leading-tight font-bold tracking-tight @3xl:text-5xl">
-            intuition.box DAO
+            Intuition Box DAO
           </h1>
           <p className="mx-auto mt-1 max-w-2xl leading-relaxed text-muted">
-            Members decide here: what intuition.box stands for, who its members
+            Members decide here: what Intuition Box stands for, who its members
             are, and where its budget goes. Every decision is a claim on the
             Intuition graph, backed with a stake.
           </p>
@@ -116,7 +119,7 @@ export function Home({ treasuryUsd }: HomeProps) {
                   : "values proposed"
             }
           >
-            What intuition.box stands for. Anyone proposes a value, and stakes
+            What Intuition Box stands for. Anyone proposes a value, and stakes
             FOR or AGAINST rank them.
           </Area>
           <Area
@@ -132,20 +135,9 @@ export function Home({ treasuryUsd }: HomeProps) {
             Who has a vote. Anyone nominates an account, and the community
             signals who should be in.
           </Area>
-          <Area
-            to="/treasury"
-            icon={Landmark}
-            title="Treasury"
-            figure={treasuryUsd === null ? <NoValue /> : usd(treasuryUsd)}
-            label={
-              treasuryUsd === null
-                ? "could not be read just now"
-                : "held in two Safes on Ethereum"
-            }
-          >
-            What the DAO holds, who signs its transfers, and every payment that
-            left.
-          </Area>
+          <Streamed read={treasury} fallback={<TreasuryArea isLoading />}>
+            {(read) => <TreasuryArea usd={read?.totalUsd} />}
+          </Streamed>
           <Area
             to="/budget"
             icon={ChartPie}
@@ -164,6 +156,32 @@ export function Home({ treasuryUsd }: HomeProps) {
         </ul>
       </section>
     </div>
+  );
+}
+
+/** The treasury, once Ethereum has answered. */
+function TreasuryArea({
+  usd: total,
+  isLoading,
+}: {
+  usd?: number;
+  isLoading?: boolean;
+}) {
+  return (
+    <Area
+      to="/treasury"
+      icon={Landmark}
+      title="Treasury"
+      loading={isLoading}
+      figure={total === undefined ? <NoValue /> : usd(total)}
+      label={
+        total === undefined
+          ? "could not be read just now"
+          : "held in two Safes on Ethereum"
+      }
+    >
+      What the DAO holds, who signs its transfers, and every payment that left.
+    </Area>
   );
 }
 

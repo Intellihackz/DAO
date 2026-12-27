@@ -11,13 +11,13 @@ import { useStoredChoice } from "./use-stored-choice";
  * gone once the wallet has delegates. It resumes a choice already started.
  */
 export function OnboardingBanner() {
-  const { authenticated } = useAuth();
+  const { address } = useAuth();
   const { data } = useMyDelegations();
   const [chosen] = useStoredChoice();
   const started = chosen.length;
 
-  // a connected wallet is shown nothing until its delegations are read
-  if (authenticated && (data?.kind !== "found" || data.delegations.length > 0))
+  // a wallet is shown nothing until its delegations are read, nor while it connects back
+  if (address && (data?.kind !== "found" || data.delegations.length > 0))
     return null;
 
   return (

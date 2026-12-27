@@ -94,7 +94,7 @@ function StakeViewContent<T extends ViewItem>({
   if (hasClaimsError)
     return (
       <ViewNote title="The stakes couldn’t be loaded">
-        Check your connection and refresh the page.
+        Check your connection. The page keeps trying.
       </ViewNote>
     );
   if (view.isLoading || isLoadingClaims)

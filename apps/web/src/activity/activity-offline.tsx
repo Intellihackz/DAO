@@ -4,7 +4,7 @@ import { ViewNote } from "@/components/view";
 export function ActivityOffline() {
   return (
     <ViewNote isAlert title="Activity is unavailable right now">
-      Check your connection and refresh the page.
+      Check your connection. The page keeps trying.
     </ViewNote>
   );
 }

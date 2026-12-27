@@ -90,7 +90,7 @@ export function PersonPage({ address, userAddress }: PersonPageProps) {
           claims.data && { ...claims.data, triples: claim ? [claim] : [] }
         }
         isLoading={false}
-        missing="The stakes couldn’t be loaded. Check your connection and refresh the page."
+        missing="The stakes couldn’t be loaded yet. The page keeps trying."
         compare={
           person.member
             ? { href: "/members?stage=live", label: "See every member" }

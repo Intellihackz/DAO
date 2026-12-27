@@ -35,7 +35,7 @@ export function BudgetLines({ userAddress }: BudgetLinesProps) {
   if (error)
     return (
       <ViewNote title="Budget lines couldn’t be loaded">
-        Check your connection and refresh the page.
+        Check your connection. The page keeps trying.
       </ViewNote>
     );
   return (

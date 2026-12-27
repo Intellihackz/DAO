@@ -142,18 +142,21 @@ describe("InboxProvider", () => {
     expect(read.mock.calls[0][0]).toBe(wallet.now);
   });
 
-  it("reads it at once on its own page, and never without a wallet", async () => {
-    const { unmount } = open("/inbox");
-    await pass(100);
-    expect(shown()).toBe("quest:0xq | 1 unread");
-    unmount();
-    read.mockClear();
-    wallet.now = undefined;
-    open("/inbox");
-    await pass(5000);
-    expect(read).not.toHaveBeenCalled();
-    expect(shown()).toBe("reading | 0 unread");
-  });
+  it.each(["/inbox", "/"])(
+    "reads it at once at %s, which starts with it, and never without a wallet",
+    async (path) => {
+      const { unmount } = open(path);
+      await pass(100);
+      expect(shown()).toBe("quest:0xq | 1 unread");
+      unmount();
+      read.mockClear();
+      wallet.now = undefined;
+      open(path);
+      await pass(5000);
+      expect(read).not.toHaveBeenCalled();
+      expect(shown()).toBe("reading | 0 unread");
+    },
+  );
 
   it("takes a line for read on the page it leads to, however one got there", async () => {
     open("/inbox");
@@ -243,6 +246,20 @@ describe("InboxProvider", () => {
     open("/inbox");
     await pass(100);
     expect(shown()).toBe("the indexer is down | 0 unread");
+  });
+
+  it("asks again soon for what couldn't be read, and then as often as ever", async () => {
+    read.mockRejectedValueOnce(new Error("the indexer refused"));
+    open("/inbox");
+    await pass(100);
+    expect(shown()).toBe("the indexer refused | 0 unread");
+    await pass(20_100);
+    expect(shown()).toBe("quest:0xq | 1 unread");
+    expect(read).toHaveBeenCalledTimes(2);
+    await pass(4 * 60_000);
+    expect(read).toHaveBeenCalledTimes(2);
+    await pass(60_000);
+    expect(read).toHaveBeenCalledTimes(3);
   });
 
   it("follows the clock: a quest's end comes by itself", async () => {

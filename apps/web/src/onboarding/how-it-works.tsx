@@ -106,7 +106,7 @@ function QuestFacts() {
 function DaoAreas() {
   const areas = [
     ["Quests", "Which work wins each week’s reward", true],
-    ["Values", "What intuition.box stands for", false],
+    ["Values", "What Intuition Box stands for", false],
     ["Members", "Who is one of us", false],
     ["Budget", "How each month’s funding is split", false],
     ["Treasury", "What the DAO holds, and what leaves it", false],
@@ -288,7 +288,7 @@ function DemocracyToMeritocracy() {
   );
 }
 
-/** What most DAOs' delegation does, against what intuition.box does: the same five questions. */
+/** What most DAOs' delegation does, against what Intuition Box does: the same five questions. */
 function TodayVsQuest() {
   const rows = [
     [
@@ -322,7 +322,7 @@ function TodayVsQuest() {
               <span className="sr-only">Question</span>
             </th>
             <th className="pr-3 pb-2 font-medium">Most DAOs today</th>
-            <th className="pb-2 font-medium text-primary">Intuition.box</th>
+            <th className="pb-2 font-medium text-primary">Intuition Box</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -392,7 +392,7 @@ function WithOrWithoutYou() {
 }
 
 const CHAPTERS = [
-  "Intuition.box DAO",
+  "Intuition Box DAO",
   "Voting today",
   "Liquid voting",
   "The quest",
@@ -413,11 +413,11 @@ type Screen = {
 
 const SCREENS: readonly Screen[] = [
   {
-    chapter: "Intuition.box DAO",
-    title: "Intuition.box members vote on everything",
+    chapter: "Intuition Box DAO",
+    title: "Intuition Box members vote on everything",
     body: (
       <>
-        Intuition.box is run by its members: what it stands for, who is one of
+        Intuition Box is run by its members: what it stands for, who is one of
         us, where the money goes, which work gets rewarded, and the rules
         themselves. Every decision is a claim on Intuition that members stake
         TRUST for or against, so anyone can read who decided what. We start with
@@ -488,7 +488,7 @@ const SCREENS: readonly Screen[] = [
   },
   {
     chapter: "Liquid voting",
-    title: "Most DAOs stop halfway. Intuition.box goes further",
+    title: "Most DAOs stop halfway. Intuition Box goes further",
     body: (
       <>
         Here you split your voice between several delegates, in shares you set,
@@ -559,9 +559,10 @@ type Beat = { screen: number; step: number; label: string };
 const BEATS: readonly Beat[] = SCREENS.flatMap((x, screen) =>
   (x.steps ?? [x.title]).map((label, step) => ({ screen, step, label })),
 );
-/** How long a beat stays while playing: a text screen is read, a step of the scene is watched. */
-const READ_MS = 11_000;
+/** How long a beat stays while playing: a step of the scene is watched, a text screen is read. */
 const WATCH_MS = 5_200;
+/** At about 230 words a minute, and never too short to notice that the screen changed. */
+const readMs = (text: string) => Math.max(11_000, text.length * 50);
 
 const iconCls = "h-4 w-4";
 
@@ -580,7 +581,7 @@ function Timeline({
   from,
   seek,
   playing,
-  duration,
+  lasts,
   onToggle,
   onSeek,
   onEnd,
@@ -591,8 +592,8 @@ function Timeline({
   /** Changes at each seek, even to the same place. */
   seek: number;
   playing: boolean;
-  /** How long the current beat lasts, in ms. */
-  duration: number;
+  /** How long the current beat lasts, in ms, asked once it is on the page. */
+  lasts: () => number;
   onToggle: () => void;
   onSeek: (to: Position) => void;
   /** The current beat was played to its end. */
@@ -610,10 +611,12 @@ function Timeline({
     setInto(from);
   }
   const startsFrom = useEffectEvent(() => into);
+  const lastsNow = useEffectEvent(lasts);
 
   // the cursor advances with time, frame by frame; a drag holds it
   useEffect(() => {
     if (!playing || dragging) return;
+    const duration = lastsNow();
     const started = performance.now() - startsFrom() * duration;
     let frame = 0;
     const tick = (now: number) => {
@@ -624,7 +627,7 @@ function Timeline({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, dragging, duration, at, seek]);
+  }, [playing, dragging, at, seek]);
 
   const chapters = CHAPTERS.map((chapter) => {
     const beats = BEATS.map((b, i) => ({ ...b, i })).filter(
@@ -789,6 +792,8 @@ export function HowItWorks({ onDone }: { onDone: () => void }) {
   const playing = played ?? (hydrated && !reduced);
   const beat = BEATS[at];
   const screen = SCREENS[beat.screen];
+  /** What the current screen says, its visual included. */
+  const text = useRef<HTMLDivElement>(null);
   const last = at === BEATS.length - 1;
 
   /** The first beat of the screen before or after this one. */
@@ -817,7 +822,9 @@ export function HowItWorks({ onDone }: { onDone: () => void }) {
           from={into}
           seek={seek}
           playing={playing}
-          duration={screen.steps ? WATCH_MS : READ_MS}
+          lasts={() =>
+            screen.steps ? WATCH_MS : readMs(text.current?.textContent ?? "")
+          }
           onToggle={onToggle}
           onSeek={(to) => go(to.beat, to.into)}
           onEnd={onEnd}
@@ -825,6 +832,7 @@ export function HowItWorks({ onDone }: { onDone: () => void }) {
       </div>
 
       <div
+        ref={text}
         // one height for every screen, the tallest visual's (the DAO's areas),
         // so the card does not jump from one screen to the next
         className={`grid items-center gap-8 @4xl:min-h-120 ${

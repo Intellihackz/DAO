@@ -80,7 +80,7 @@ export function InboxPage({ userAddress }: InboxPageProps) {
           </ViewNote>
         ) : error ? (
           <ViewNote isAlert title="Your inbox couldn’t be loaded">
-            Check your connection and refresh the page.
+            Check your connection. The page keeps trying.
           </ViewNote>
         ) : (
           <InboxView

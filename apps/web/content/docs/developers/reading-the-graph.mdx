@@ -108,6 +108,12 @@ Publishing is open to anyone, so a fixed bound would let junk rows push real one
 </Accordion>
 </Accordions>
 
+## When the indexer refuses
+
+It answers a browser about 75 times a minute, on both networks, and refuses it for the rest of that minute. A refusal has no CORS header, so the page sees "Failed to fetch" and can't tell it from a lost connection.
+
+A read that failed is asked again by itself, 20 seconds later, then after 40, then every minute. What the page says stays until the answer comes. `useIntuitionQuery` does it for you. A read of the indexer made with `useQuery` takes `askAgain` for its `refetchInterval` and goes through `readOf`, both in `apps/web/src/intuition/use-intuition-query.ts` (ADR 0184).
+
 ## Chain reads and batching
 
 The Intuition RPC limits requests per client. It answers 429 and "Bandwidth limit exceeded" when a page sends too many. Three clients exist, for three uses:
