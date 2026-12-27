@@ -622,7 +622,7 @@ describe("keySubmitter", () => {
         value: 0n,
         gas: 1_010_000n,
       })
-      .then(String, (error: Error) => `${error} ${error.cause}`);
+      .then(String, (error: Error) => `${error} ${String(error.cause)}`);
     await vi.advanceTimersByTimeAsync(60_000);
     const said = await failure;
     expect(said).toContain(TX);
