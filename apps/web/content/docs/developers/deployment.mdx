@@ -148,6 +148,8 @@ The DAO's funds are in two Safe accounts on Ethereum mainnet, so the server read
 - **The Safe Transaction Service has a quota without a key,** which is why each Safe's transfers are kept 30 minutes.
 - **The cache is in memory,** so it is empty after a restart and is not shared between instances.
 
+The home reads four more places from the server, all with no key and nothing to set: the community's Google calendar (kept 30 minutes), GitHub's search across `intuition-box` (10 minutes), Discord's invitation (5 minutes) and the blog's feed on Medium (1 hour). One that is down leaves its own tile without an answer.
+
 ## Deploying the Quest publisher
 
 The Quest publisher is optional. Without it the app still works, and each wallet publishes its own delegations with two extra transactions.

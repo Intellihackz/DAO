@@ -1,10 +1,18 @@
 import type { ReactNode } from "react";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isForAnother, useIntuitionQuery } from "./use-intuition-query";
+import {
+  askAgain,
+  isForAnother,
+  useIntuitionQuery,
+} from "./use-intuition-query";
 
 const request = vi.fn<() => Promise<string>>();
 vi.mock("@intuition-box/core/intuition/graphql", () => ({
@@ -43,6 +51,7 @@ const arrived = (part: { result: { current: { data?: string } } }) =>
 beforeEach(() => {
   request.mockReset().mockResolvedValue("read");
 });
+afterEach(() => onlineManager.setOnline(true));
 
 describe("useIntuitionQuery", () => {
   it("reads once what another part of the page keeps live", async () => {
@@ -105,6 +114,23 @@ describe("useIntuitionQuery", () => {
     expect(part.result.current.error).toBeNull();
   });
 
+  it("is still reading while there is no connection, and doesn't say that there is nothing", async () => {
+    onlineManager.setOnline(false);
+    const part = page()({});
+    expect(part.result.current).toEqual({
+      data: undefined,
+      isLoading: true,
+      error: null,
+    });
+    act(() => onlineManager.setOnline(true));
+    await arrived(part);
+    expect(part.result.current.isLoading).toBe(false);
+  });
+
+  it("isn't reading while it is off", () => {
+    expect(page()({ enabled: false }).result.current.isLoading).toBe(false);
+  });
+
   it("doesn't count on a part that only waits, as the command menu while it is closed", async () => {
     const read = page();
     read({ live: true, enabled: false });
@@ -113,6 +139,60 @@ describe("useIntuitionQuery", () => {
     first.unmount();
     await arrived(read({ live: true }));
     expect(request).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("What couldn't be read (ADR 0184)", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it("is asked again by itself, and the page stays as it is until it answers", async () => {
+    request.mockRejectedValue(new Error("Failed to fetch"));
+    const { result } = page()({ retry: false });
+    await pass(10);
+    const failed = {
+      data: undefined,
+      isLoading: false,
+      error: expect.any(Error),
+    };
+    expect(result.current).toEqual(failed);
+    await pass(19_900);
+    expect(request).toHaveBeenCalledOnce();
+    let answer: (value: string) => void = () => {};
+    request.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await pass(100);
+    expect(request).toHaveBeenCalledTimes(2);
+    // a skeleton now would come and go for as long as nothing answers
+    expect(result.current).toEqual(failed);
+    answer("read");
+    await pass(10);
+    expect(result.current).toEqual({
+      data: "read",
+      isLoading: false,
+      error: null,
+    });
+    await pass(3_600_000);
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("is asked for less often each time, and then every minute", () => {
+    const wait = (errorUpdateCount: number) =>
+      Number(askAgain()({ state: { status: "error", errorUpdateCount } })) /
+      1_000;
+    expect([1, 2, 3, 4, 40].map(wait)).toEqual([20, 40, 60, 60, 60]);
+  });
+
+  it("leaves what answered as it is, or to its own pace", () => {
+    const answered = {
+      state: { status: "success", errorUpdateCount: 3 },
+    } as const;
+    expect(askAgain()(answered)).toBe(false);
+    expect(askAgain(60_000)(answered)).toBe(60_000);
   });
 });
 

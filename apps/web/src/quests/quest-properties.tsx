@@ -1,4 +1,5 @@
 import { ProposedBy } from "@/components/proposed-by";
+import { ROW_DATE } from "@/components/row-date";
 import { SupportBar } from "@/components/support-bar";
 import { relativeTime } from "@/lib/relative-time";
 import { useNow } from "@/lib/use-now";
@@ -39,7 +40,7 @@ export function QuestProperties({ quest, proposer }: QuestPropertiesProps) {
   return (
     <>
       {reward && <span className="text-contrast">{reward}</span>}
-      <span className="tabular-nums" title={dates}>
+      <span {...ROW_DATE} className="tabular-nums" title={dates}>
         {stage === "upcoming"
           ? `Starts ${relativeTime(now, new Date(startDate))}`
           : stage === "live"

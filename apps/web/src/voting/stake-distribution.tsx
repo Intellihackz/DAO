@@ -2,10 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { INTUITION } from "@intuition-box/core/intuition/network";
 import {
-  sharesOf,
   vaultOf,
   type GetTriplesWithPositionsData,
-  type TripleWithPositions,
 } from "@intuition-box/core/intuition/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -26,16 +24,20 @@ import { useAccountSetup } from "@/delegation/use-account-setup";
 import { needsRecovery } from "@/delegation/use-manager-security";
 import { useManagerSecurity } from "@/delegation/use-manager-security";
 import { readHeldAgain } from "@/intuition/indexer";
-import { useMultivault, useProtocolConfig } from "@/intuition/multivault";
+import {
+  unconfirmed,
+  useMultivault,
+  useProtocolConfig,
+} from "@/intuition/multivault";
 import { useAuth } from "@/lib/use-auth";
 import { useQuestAtom } from "@/quests/use-quests";
 
-import { calculateStakeValue } from "./calculate-stake-value";
 import {
   handleSliderChange as handleSliderChangeWithValidation,
   resetAllSliders as resetAllSlidersWithValidation,
   resetSingleSlider as resetSingleSliderWithValidation,
 } from "./handle-slider-change";
+import { heldOn } from "./held-stake";
 import { OneClaimForm } from "./one-claim-form";
 import {
   PendingOperationsPanel,
@@ -107,19 +109,6 @@ interface VotingPageProps {
   isSingle?: boolean;
 }
 
-/** User's position on a triple, valued in assets (wei) via the share price. */
-const userPositionOf = (triple: TripleWithPositions) => {
-  const forShares = sharesOf(triple.positions);
-  const againstShares = sharesOf(triple.counter_positions);
-  const forPrice = vaultOf(triple.term)?.current_share_price ?? "0";
-  const againstPrice = vaultOf(triple.counter_term)?.current_share_price ?? "0";
-  const forWei = BigInt(calculateStakeValue(forShares.toString(), forPrice));
-  const againstWei = BigInt(
-    calculateStakeValue(againstShares.toString(), againstPrice),
-  );
-  return { forShares, againstShares, forWei, againstWei };
-};
-
 export const StakeDistribution = ({
   isSingle = false,
   triplesData,
@@ -132,7 +121,7 @@ export const StakeDistribution = ({
   questId,
 }: VotingPageProps) => {
   const [selectedTab, setSelectedTab] = useState("voting");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [pickedPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const currency = INTUITION.currencySymbol;
 
@@ -161,8 +150,7 @@ export const StakeDistribution = ({
     return triplesData.triples.map((triple) => {
       const forVault = vaultOf(triple.term);
       const againstVault = vaultOf(triple.counter_term);
-      const { forShares, againstShares, forWei, againstWei } =
-        userPositionOf(triple);
+      const stake = heldOn(triple);
 
       const override = ranking?.stats?.get(triple.term_id);
       const tvlFor = override?.tvlFor ?? BigInt(forVault?.total_assets ?? "0");
@@ -171,19 +159,6 @@ export const StakeDistribution = ({
       const numFor = override?.numFor ?? forVault?.position_count ?? 0;
       const numAgainst =
         override?.numAgainst ?? againstVault?.position_count ?? 0;
-
-      let positionDirection;
-      let userPosition: string | undefined;
-      let userShares: string | undefined;
-      if (againstShares > 0n) {
-        positionDirection = ClaimPosition.claimAgainst;
-        userShares = againstShares.toString();
-        userPosition = againstWei.toString();
-      } else if (forShares > 0n) {
-        positionDirection = ClaimPosition.claimFor;
-        userShares = forShares.toString();
-        userPosition = forWei.toString();
-      }
 
       return {
         id: triple.term_id as Hex,
@@ -201,9 +176,9 @@ export const StakeDistribution = ({
         predicate: triple.predicate?.label ?? "",
         object: triple.object?.label ?? "",
         votesCount: numFor + numAgainst,
-        userShares,
-        userPosition,
-        positionDirection,
+        userShares: stake?.shares.toString(),
+        userPosition: stake?.wei.toString(),
+        positionDirection: stake?.side,
         forSharePrice: forVault?.current_share_price ?? "0",
         againstSharePrice: againstVault?.current_share_price ?? "0",
       };
@@ -335,6 +310,10 @@ export const StakeDistribution = ({
       .filter(Boolean) as VoteItem[];
   }, [itemsById, sortedItemIds]);
 
+  const totalPages = Math.max(1, Math.ceil(sortedItems.length / rowsPerPage));
+  // longer pages, or fewer claims, can leave fewer pages than the one picked
+  const currentPage = Math.min(pickedPage, totalPages);
+
   const paginatedItems = useMemo(() => {
     const startIndex = (currentPage - 1) * rowsPerPage;
     return sortedItems.slice(startIndex, startIndex + rowsPerPage);
@@ -370,11 +349,6 @@ export const StakeDistribution = ({
     setDebouncedSliderValues(values);
   };
 
-  const totalPages = useMemo(
-    () => Math.max(1, Math.ceil(sortedItems.length / rowsPerPage)),
-    [sortedItems.length, rowsPerPage],
-  );
-
   const tabs = [
     { value: "overview", label: "Overview" },
     { value: "voting", label: "Voting" },
@@ -409,7 +383,7 @@ export const StakeDistribution = ({
   const closeRun = useCallback(() => setRun(null), []);
   const running = run?.status === "running";
   // Until the page shows what was sent, the plan would offer it once more.
-  const { behind, follow } = useCatchUp(userAddress);
+  const { behind, follow, unfollow } = useCatchUp();
   const isBehind = data.some(
     ({ id, counterTermId }) => behind.has(id) || behind.has(counterTermId),
   );
@@ -497,18 +471,21 @@ export const StakeDistribution = ({
           },
       );
 
+    // what the vote was planned from
+    const before = heldShares(data);
     /** Closes the claims a part of the vote is on until the page shows it. */
     const followOn = (hash: Hex, lines: ReadonlyArray<{ termId: Hex }>) =>
       follow({
         hash,
-        by: userAddress,
-        termIds: lines.map(({ termId }) => termId),
+        before: before.filter((held) =>
+          lines.some(({ termId }) => termId === held.termId),
+        ),
       });
 
     let current: OpStep["key"] = steps[0].key;
     try {
       patch(current, { status: "signing", detail: "Checking what you hold…" });
-      await checkHeld(heldShares(data));
+      await checkHeld(before);
       // 1) withdrawals first: frees funds and clears the old side of a flip
       if (snapshot.redeems.length > 0) {
         patch("withdraw", { status: "signing", detail: undefined });
@@ -585,9 +562,34 @@ export const StakeDistribution = ({
                 ? `Your browser key casts it with ${prep.carried} carried voices · no popup`
                 : "Your browser key casts it · no popup",
           });
-          const outcome = castOutcome(await prep.cast());
-          if (!outcome.ok) throw new Error(outcome.message);
-          followOn(outcome.hash, lines);
+          let isSent = false;
+          const result = await prep
+            .cast({
+              submitted: (h) => {
+                isSent = true;
+                // with a reason, none of one's own lines are in it: they come next
+                followOn(h, prep.walletReason ? [] : lines);
+                patch("deposit", {
+                  status: "confirming",
+                  detail: undefined,
+                  hash: h,
+                });
+              },
+            })
+            .catch((cause: unknown) => {
+              if (!isSent) throw cause;
+              throw prep.walletReason
+                ? new Error(
+                    "The voices you carry were sent, but the network hasn’t confirmed them yet. Your own stake wasn’t sent. Vote again to send it.",
+                    { cause },
+                  )
+                : unconfirmed(cause);
+            });
+          const outcome = castOutcome(result);
+          if (!outcome.ok) {
+            if (result.hash) unfollow(result.hash);
+            throw new Error(outcome.message);
+          }
           // a carrier's own lines its budget cannot pay go from the wallet (ADR 0061)
           patch("deposit", {
             status: "done",
@@ -708,6 +710,7 @@ export const StakeDistribution = ({
     return (
       <OneClaimForm
         item={single}
+        held={triplesData ? heldOn(triplesData.triples[0]) : null}
         side={side}
         onSideChange={(next) => pick(single.id, next)}
         amount={ethAmount}
