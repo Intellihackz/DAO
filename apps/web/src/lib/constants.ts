@@ -24,3 +24,9 @@ export const QUEST_ADMINS: string[] = (
 /** Community links (same as intuition.box/src/lib/shared.ts). */
 export const DISCORD_URL = "https://discord.gg/0xintuition";
 export const INTUITION_BOX_URL = "https://intuition.box";
+export const DAO_X_URL = "https://x.com/intuition_box";
+export const INTUITION_X_URL = "https://x.com/0xIntuition";
+export const CALENDAR_URL =
+  "https://calendar.google.com/calendar/embed?src=c_4ce8c52fab8e3c45604a34b6d61a3c85299a73806bdeb1f261b1deefa20e27b2%40group.calendar.google.com";
+export const GITHUB_ORG_URL = "https://github.com/intuition-box";
+export const BLOG_URL = "https://medium.com/0xintuition";

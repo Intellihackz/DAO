@@ -308,6 +308,7 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
       const ctx = managerCtx(rows, { disabled: [cToD.hash] });
       expect(await delegationLinksThroughManager(ctx)).toEqual([
         {
+          id: bToC.hash,
           from: b.wallet,
           to: c.wallet,
           kind: "relay",
@@ -318,6 +319,7 @@ describe("readers of chains through the delegation account (ADRs 0041, 0047)", (
           publishedAt: T2,
         },
         {
+          id: aToB.hash,
           from: a.wallet,
           to: b.wallet,
           kind: "delegation",

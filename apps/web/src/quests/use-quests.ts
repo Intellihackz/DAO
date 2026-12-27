@@ -187,9 +187,16 @@ function useQuestClaims({ enabled = true, live = true }: QuestClaimsOptions) {
   return { triples, isLoading, error };
 }
 
+/** A quest by its dates. */
+export interface DatedQuest extends InboxQuest {
+  stage: Stage;
+  /** "250 USDC", once an admin gave it one. */
+  reward?: string;
+}
+
 /** Every quest by its dates, without the briefs `useQuests` reads. */
 export function useDatedQuests(options: QuestClaimsOptions = {}): {
-  quests: Array<InboxQuest & { stage: Stage }>;
+  quests: DatedQuest[];
   isLoading: boolean;
   error: Error | null;
 } {
@@ -215,6 +222,7 @@ export function useDatedQuests(options: QuestClaimsOptions = {}): {
             start,
             end,
             hasWindow: timeZone === "UTC",
+            reward: adminMetaValue(dates, META.reward),
             scheduled: scheduledBy(dates, {
               admins: QUEST_ADMINS,
               startsOn: META.startsOn,

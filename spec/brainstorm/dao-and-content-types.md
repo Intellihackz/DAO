@@ -13,7 +13,7 @@ their old word), and the information architecture item in
 ## Goal
 
 The app started as Intuition.box Quest, and its name, menu and words still say so. It is the
-intuition.box DAO's app, which `CLAUDE.md` says grows module by module, quests first, then
+Intuition Box DAO's app, which `CLAUDE.md` says grows module by module, quests first, then
 delegation, voting, proposals, a members directory, payments and more.
 
 This brainstorm makes the DAO the product and quests its first content type, and shapes the app
@@ -59,7 +59,7 @@ FOR stake decides it. The DAO already has its atom, `intuition.box`.
 
 ### The DAO is the workspace
 
-In Linear a workspace holds everything. Here the DAO does. The app is intuition.box (open point
+In Linear a workspace holds everything. Here the DAO does. The app is Intuition Box (open point
 2), its home is the DAO now, and the content types sit side by side in the menu.
 
 ### Content types, and what they are made of
@@ -100,7 +100,7 @@ quest is any quest with dates, the live and the ended ones too.
 
 `CLAUDE.md` asks for a glossary entry before a name in the code.
 
-- **DAO.** intuition.box, the organization the app serves. Its atom is `intuition.box`. Avoid
+- **DAO.** Intuition Box, the organization the app serves. Its atom is `intuition.box`. Avoid
   platform.
 - **Content type** (a working name). A kind of thing the DAO proposes, decides and runs. Its word
   is open point 1.
@@ -218,6 +218,10 @@ One list engine shows every content type, the way Linear shows every issue.
 - **Space peeks at an item** (2026-12-23, ADR 0173), whose page shows in a panel beside the list or the
   board. It works for every content type, and shows what the list has read already, so `J` and `K` go
   through the proposals as fast as one reads.
+- **Everything else the app lists is on it** (2026-12-26, ADR 0180), the activity, the inbox, the
+  delegations, the treasury's transfers, the delegates one picks and the voices one carries. Each page
+  names its groups, a day, a month or a person where these have a stage. Cards are a third layout, and a
+  page may draw what it lists, as the graph of the delegations.
 - **Not yet.** Filters by proposer's name and by my votes. The members' vote on the proposals and the
   nominations, where a member's old stakes on quests that ended would count too. The views across
   content types.
@@ -255,7 +259,7 @@ ADR 0174).
   the menu is for admins only any more.
 - **A person is on the same layout** (ADR 0143), with the question first on a nomination and last on a
   member. The names on it lead to other people's pages. What others say of them is the one detailed view
-  of a person, which the delegate cards and "My delegates" open in a dialog.
+  of a person, which "My delegates" opens in a dialog, and the peek shows beside the people one picks.
 - **The browser's tab names the item.**
 - **Every item has its activity** (ADR 0170), and `/activity` holds the whole DAO's by day, or one
   type's. One transaction is one line, and an admin's stake on a membership reads "approved".
@@ -294,7 +298,8 @@ expire. The same events feed the Discord bot of
 ### Built (2026-12-25)
 
 - **It is at `/inbox`** (ADR 0179), under Search in the menu with the number of unread lines, and `G I`. One line
-  per item says the last thing that happened and what one can still do. Space peeks at the item beside it.
+  per item says the last thing that happened and what one can still do. It is a view as the other lists are
+  (ADR 0180), by how recent the lines are, with a tab for the unread ones.
 - **All of the above is in it**, and the voices one is given, the time delegates can vote, the stakes on what one
   proposed, and for an admin what waits to be decided.
 - **What is read is kept in the browser**, and being on an item's page reads its line.
@@ -389,7 +394,7 @@ One source of truth per idea, as `CLAUDE.md` asks.
 
 1. **The word for a content type.** It names the registry in the code and the dropdown's label.
    "Type" alone may be enough in the interface. Others are "track", "program", "initiative".
-2. **The product's name.** "intuition.box" alone (recommended), or "intuition.box DAO". The badge
+2. **The product's name.** "Intuition Box" alone (recommended), or "Intuition Box DAO". The badge
    beside the logo goes, or reads DAO. The browser title, WalletConnect's app name and the docs'
    name follow.
 3. **Declined.** Whether a proposal can be declined on-chain (an admin's AGAINST stake, or a claim
@@ -400,7 +405,8 @@ One source of truth per idea, as `CLAUDE.md` asks.
    the board is the default for quests. Built as compact rows, to confirm.
 6. **The wallet.** At the bottom of the sidebar, with the account's face and menu (recommended),
    or in the top bar as today.
-7. **All claims.** The developers' docs (recommended), a tools page, or removed.
+7. **All claims.** The developers' docs, a tools page, or removed. Settled on 2026-12-25, removed. No
+   page led to it, and each claim is voted on where it belongs. Its address leads to the quests.
 8. **Short identifiers.** Linear's `ENG-123` comes from a counter. Ours are term IDs, and a
    counter would be a second key the graph doesn't hold. The readable slug covers most of the
    need.

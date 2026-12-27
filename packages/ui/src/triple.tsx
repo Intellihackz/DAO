@@ -14,6 +14,8 @@ export interface TripleProps {
   object: ReactNode;
   /** The subject names a kind of atom rather than one: its chip is dashed and quieter. */
   subjectIsKind?: boolean;
+  /** Under centered text, its lines are centered too. */
+  isCentered?: boolean;
 }
 
 /**
@@ -25,9 +27,12 @@ export function Triple({
   predicate,
   object,
   subjectIsKind = false,
+  isCentered = false,
 }: TripleProps) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 align-middle">
+    <span
+      className={`inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 align-middle ${isCentered ? "justify-center" : ""}`}
+    >
       <span className={subjectIsKind ? KIND : ATOM}>{subject}</span>
       <Connector />
       <span className={ATOM}>{predicate}</span>

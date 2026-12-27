@@ -152,8 +152,7 @@ export function QuestParticipation({
         </p>
       ) : feed.status === "error" && feed.events.length === 0 ? (
         <p className="text-sm text-danger">
-          The quest’s activity couldn’t be loaded. Refresh the page to try
-          again.
+          The quest’s activity couldn’t be loaded yet. The page keeps trying.
         </p>
       ) : (
         <>

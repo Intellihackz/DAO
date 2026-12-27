@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { ButtonLink } from "@/components/button-link";
+import { PageHeader } from "@/components/page-header";
 import { ProposedBy } from "@/components/proposed-by";
 import { SupportBar } from "@/components/support-bar";
 import { useComposerHref } from "@/components/use-composer-href";
@@ -19,7 +20,7 @@ const STAKES = {
   proposed: {
     title: "Stake on several values",
     intro:
-      "Split one amount between them, FOR the ones intuition.box should hold and AGAINST the ones it shouldn’t.",
+      "Split one amount between them, FOR the ones Intuition Box should hold and AGAINST the ones it shouldn’t.",
     back: "Back to the values",
   },
 };
@@ -28,7 +29,7 @@ export interface ValuesPageProps {
   userAddress?: string;
 }
 
-/** What intuition.box stands for: the values anyone proposes, and what each one gathered. */
+/** What Intuition Box stands for: the values anyone proposes, and what each one gathered. */
 export function ValuesPage({ userAddress }: ValuesPageProps) {
   const { items, claims, standings, isLoading, error } = useValues(userAddress);
   const { nameOf } = useAccountNames(items.map((value) => value.proposer));
@@ -40,26 +41,16 @@ export function ValuesPage({ userAddress }: ValuesPageProps) {
 
   return (
     <div className="w-full py-6">
-      <h1 className="text-3xl font-semibold tracking-tight text-contrast">
-        Values
-      </h1>
-      <p className="mt-2 max-w-prose text-base leading-relaxed text-muted">
-        What intuition.box stands for, written by the people in it. Stake FOR
+      <PageHeader title="Values">
+        What Intuition Box stands for, written by the people in it. Stake FOR
         the values the DAO should hold and AGAINST the ones it shouldn’t. Anyone
-        can{" "}
-        <Link
-          to={proposeHref}
-          className="text-contrast underline underline-offset-4"
-        >
-          propose a value
-        </Link>
-        .
-      </p>
+        can <Link to={proposeHref}>propose a value</Link>.
+      </PageHeader>
 
       <div className="mt-6">
         {error ? (
           <ViewNote title="Values couldn’t be loaded">
-            Check your connection and refresh the page.
+            Check your connection. The page keeps trying.
           </ViewNote>
         ) : (
           <StakeView
@@ -80,7 +71,7 @@ export function ValuesPage({ userAddress }: ValuesPageProps) {
             )}
             empty={() => (
               <ViewNote title="No value proposed yet">
-                <p>Be the first to say what intuition.box stands for.</p>
+                <p>Be the first to say what Intuition Box stands for.</p>
                 <ButtonLink to={proposeHref} variant="outline" className="mt-4">
                   Propose a value
                 </ButtonLink>

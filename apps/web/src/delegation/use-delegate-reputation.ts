@@ -20,6 +20,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAddress, type Address } from "viem";
 
 import { accountName } from "@/components/account";
+import { askAgain, readOf } from "@/intuition/use-intuition-query";
 import { widerRead } from "@/intuition/wider-read";
 
 import {
@@ -55,9 +56,13 @@ export type DelegateReputation = {
  * attesting on both counts once. One network failing leaves the other's.
  */
 const ATLAS_NETWORKS = [INTUITION_NETWORKS.mainnet, INTUITION_NETWORKS.testnet];
+interface AtlasRead extends AtlasRows {
+  /** Whether both networks answered: a count of one of them alone is too low. */
+  isWhole: boolean;
+}
 async function readAtlasEverywhere(
   delegates: readonly Address[],
-): Promise<AtlasRows> {
+): Promise<AtlasRead> {
   const reads = await Promise.allSettled(
     ATLAS_NETWORKS.map((network) =>
       readAtlasRows(
@@ -74,14 +79,16 @@ async function readAtlasEverywhere(
   return {
     relations: read.flatMap((r) => r.relations),
     attributes: read.flatMap((r) => r.attributes),
+    isWhole: read.length === reads.length,
   };
 }
 
 const NONE: VoicesCarried = { voices: 0, members: 0 };
+const MINUTE = 60_000;
 const ATLAS_KEY = ["atlas-signals", "both-networks"];
 /** The indexer's attestations move slowly: kept a few minutes. */
 const ATLAS_QUERY = {
-  staleTime: 5 * 60_000,
+  staleTime: 5 * MINUTE,
   retry: 1,
   refetchOnWindowFocus: false,
 } as const;
@@ -116,16 +123,21 @@ export function useDelegateReputation({
     ...DELEGATION_QUERY,
   });
   const queryClient = useQueryClient();
-  const wider = () => widerRead<AtlasRows>(queryClient, ATLAS_KEY, shown);
-  const atlas = useQuery({
-    queryKey: [...ATLAS_KEY, shown],
-    queryFn: () => readAtlasEverywhere(shown),
-    enabled: shown.length > 0,
-    // rows about others are left out when they are counted
-    initialData: () => wider()?.data,
-    initialDataUpdatedAt: () => wider()?.readAt,
-    ...ATLAS_QUERY,
-  });
+  const wider = () => widerRead<AtlasRead>(queryClient, ATLAS_KEY, shown);
+  const atlas = readOf(
+    useQuery({
+      queryKey: [...ATLAS_KEY, shown],
+      queryFn: () => readAtlasEverywhere(shown),
+      enabled: shown.length > 0,
+      // rows about others are left out when they are counted
+      initialData: () => wider()?.data,
+      initialDataUpdatedAt: () => wider()?.readAt,
+      // half an answer counts too few of them, so the other half is asked for soon
+      refetchInterval: (read) =>
+        askAgain(read.state.data?.isWhole === false && MINUTE)(read),
+      ...ATLAS_QUERY,
+    }),
+  );
 
   const carriedBy = useMemo(
     () => (voices.data ? voicesCarried(voices.data, isMember) : null),
@@ -155,5 +167,9 @@ export function useDelegateReputation({
       names,
     };
   };
-  return { of, isLoading: voices.isLoading || atlas.isLoading };
+  return {
+    of,
+    isLoading: voices.isLoading || atlas.isLoading,
+    isWhole: atlas.data?.isWhole ?? false,
+  };
 }

@@ -236,6 +236,8 @@ const isPublisher = (ctx: PublishedContext, wallet: Address) =>
 
 /** One live publication: who hands a voice on, to whom, whose voice it is and within what limits. */
 export type DelegationLink = {
+  /** The delegation's hash. */
+  id: Hex;
   /** The wallet that hands the voice on: the owner of a delegation, the carrier of a relay. */
   from: Address;
   to: Address;
@@ -537,6 +539,7 @@ export async function delegationLinksThroughManager(
     .map(({ row, publication }) => {
       const terms = delegationTerms(publication.delegation, ctx.config);
       return {
+        id: publication.delegation.hash,
         from: publication.from,
         to: publication.to,
         kind:

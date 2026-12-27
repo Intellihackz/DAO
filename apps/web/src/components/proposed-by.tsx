@@ -1,5 +1,6 @@
 import { AccountAvatar } from "@intuition-box/ui/account-avatar";
 
+import { ROW_DATE } from "./row-date";
 import type { ViewItem } from "./view-items";
 
 export interface ProposedByProps {
@@ -18,7 +19,7 @@ export function ProposedBy({ item, name }: ProposedByProps) {
         <AccountAvatar address={item.proposer} size="inline" />
         <span className="sr-only">{proposer}</span>
       </span>
-      <span>
+      <span {...ROW_DATE}>
         <span className="sr-only">on </span>
         {new Date(item.createdAt).toLocaleDateString(undefined, {
           day: "numeric",

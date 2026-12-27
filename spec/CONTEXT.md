@@ -1,13 +1,13 @@
-# intuition.box DAO: glossary
+# Intuition Box DAO: glossary
 
-The app where intuition.box members decide: its values, its members, its budget, and a weekly
+The app where Intuition Box members decide: its values, its members, its budget, and a weekly
 quest whose winners they pick, on the Intuition graph. Anyone stakes, and may lend their quest
 vote to someone else; members' votes pick the quest winners.
 
 ## The DAO
 
-**DAO**: intuition.box, the organization the app serves. Its atom is `intuition.box`, the object
-of every membership, value and budget line claim. The app's name is "intuition.box DAO".
+**DAO**: Intuition Box, the organization the app serves. Its atom is `intuition.box`, the object
+of every membership, value and budget line claim. The app's name is "Intuition Box DAO".
 _Avoid_: platform, Quest (as the app's name).
 
 **Area**: a part of the DAO that members decide, with its own page: quests, values, members,
@@ -20,7 +20,7 @@ proposed, shown as Nominated, to live, a member. A value and a budget line stay 
 nothing decides on them yet.
 _Avoid_: status, phase.
 
-**Value**: something intuition.box stands for, as the claim `(value, is value of, intuition.box)`
+**Value**: something Intuition Box stands for, as the claim `(value, is value of, intuition.box)`
 that anyone proposes and stakes FOR or AGAINST.
 _Avoid_: principle, rule.
 
@@ -53,6 +53,14 @@ _Avoid_: owner, admin (an admin schedules quests).
 **Internal transfer**: a transfer between the DAO's two Safes. It counts neither as money in
 nor as money out.
 _Avoid_: refill (in the code), self-transfer.
+
+**Home**: the app's first page. To a visitor it says what the DAO is and what its members decide.
+With a wallet connected it is theirs, and shows what surrounds them from three heights.
+_Avoid_: dashboard (in the app's words), feed, landing page.
+
+**Height**: how far one looks from on the home: You (what is yours and who vouches for you), The DAO
+(what members decide, and who they are) and Intuition (the whole network and its community).
+_Avoid_: level, tab, zoom.
 
 ## Quests
 
@@ -196,10 +204,14 @@ _Avoid_: form, modal, editor.
 the composer, or the tab, loses nothing. It is never on the graph, so a proposal is not a draft.
 _Avoid_: unsaved changes, local copy.
 
-**View**: the one list of a content type's items, by stage, as a list or a board. Its search,
-filters and order are kept in the page's address, so a link shares it
-(spec/brainstorm/dao-and-content-types.md).
+**View**: the one way the app lists things, in groups, as a list, a board or cards, with the same
+controls above it. A page may draw them in its place, as the graph of the delegations. Its search, filters,
+groups and order are kept in the page's address, so a link shares it (ADR 0180).
 _Avoid_: table, grid, feed.
+
+**Group**: what a view puts together under one bar, which folds. A stage, a day, a month, a person, or how
+recent it is (ADR 0180).
+_Avoid_: section, category.
 
 **Peek**: a quick look at an item without leaving its view, its page in a panel beside the list. Space opens
 it, and `J` and `K` move it from one item to the next (ADR 0173).

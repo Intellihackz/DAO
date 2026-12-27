@@ -7,6 +7,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { usePeekedPage } from "@/components/peeked-page-context";
 import { newQueryClient } from "@/test/delegation-harness";
 
 import { useInbox } from "./inbox-context";
@@ -23,11 +24,15 @@ const wallet = vi.hoisted(() => ({ now: undefined as string | undefined }));
 vi.mock("@/lib/use-auth", () => ({
   useAuth: () => ({ address: wallet.now }),
 }));
-const quests = vi.hoisted(() => ({ asked: [] as unknown[] }));
+const quests = vi.hoisted(() => ({
+  asked: [] as unknown[],
+  error: null as Error | null,
+}));
 vi.mock("@/quests/use-quests", () => ({
   useDatedQuests: (options: object) => {
     quests.asked.push(options);
-    return { quests: QUESTS, isLoading: false, error: null };
+    const { error } = quests;
+    return { quests: error ? [] : QUESTS, isLoading: false, error };
   },
 }));
 const delegation = vi.hoisted(() => ({
@@ -75,14 +80,18 @@ const READS: InboxReads = {
 };
 
 let go: (to: string) => void;
+/** What a peek does as it opens on a page, and closes. */
+let peek: (href: string) => void;
 let told: readonly InboxLine[] | undefined;
 function Probe() {
   const { lines, unread, error } = useInbox();
   const navigate = useNavigate();
+  const tellPage = usePeekedPage();
   useEffect(() => {
     go = (to) => void navigate(to);
+    peek = tellPage;
     told = lines;
-  }, [navigate, lines]);
+  }, [navigate, tellPage, lines]);
   return (
     <p>
       {error?.message ?? lines?.map((l) => l.id).join(" ") ?? "reading"} |{" "}
@@ -108,6 +117,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   vi.clearAllMocks();
   quests.asked = [];
+  quests.error = null;
   read.mockResolvedValue(READS);
   delegation.deployment = { kind: "not-deployed" };
   delegation.carried = undefined;
@@ -132,18 +142,21 @@ describe("InboxProvider", () => {
     expect(read.mock.calls[0][0]).toBe(wallet.now);
   });
 
-  it("reads it at once on its own page, and never without a wallet", async () => {
-    const { unmount } = open("/inbox");
-    await pass(100);
-    expect(shown()).toBe("quest:0xq | 1 unread");
-    unmount();
-    read.mockClear();
-    wallet.now = undefined;
-    open("/inbox");
-    await pass(5000);
-    expect(read).not.toHaveBeenCalled();
-    expect(shown()).toBe("reading | 0 unread");
-  });
+  it.each(["/inbox", "/"])(
+    "reads it at once at %s, which starts with it, and never without a wallet",
+    async (path) => {
+      const { unmount } = open(path);
+      await pass(100);
+      expect(shown()).toBe("quest:0xq | 1 unread");
+      unmount();
+      read.mockClear();
+      wallet.now = undefined;
+      open(path);
+      await pass(5000);
+      expect(read).not.toHaveBeenCalled();
+      expect(shown()).toBe("reading | 0 unread");
+    },
+  );
 
   it("takes a line for read on the page it leads to, however one got there", async () => {
     open("/inbox");
@@ -153,6 +166,38 @@ describe("InboxProvider", () => {
     act(() => go("/quests/0xQ"));
     await pass(100);
     expect(shown()).toBe("quest:0xq | 0 unread");
+  });
+
+  it("takes it for read in a peek of its own", async () => {
+    open("/inbox?peek=quest:another");
+    await pass(100);
+    // the page in it is not the line's: the address says which one it is about
+    act(() => peek("/quests/0xq"));
+    expect(shown()).toBe("quest:0xq | 1 unread");
+    act(() => go("/inbox?peek=quest:0xq"));
+    await pass(100);
+    expect(shown()).toBe("quest:0xq | 0 unread");
+  });
+
+  it.each(["/quests?peek=0xq", "/activity?peek=end:0xq"])(
+    "takes it for read once a peek shows its page, beside any list, at %s",
+    async (address) => {
+      open("/inbox");
+      await pass(100);
+      act(() => go(address));
+      act(() => peek("/quests/another"));
+      expect(shown()).toBe("quest:0xq | 1 unread");
+      act(() => peek("/quests/0xQ#results"));
+      await pass(100);
+      expect(shown()).toBe("quest:0xq | 0 unread");
+    },
+  );
+
+  it("doesn't say that nothing is new when the quests can't be read", async () => {
+    quests.error = new Error("the quests are down");
+    open("/inbox");
+    await pass(100);
+    expect(shown()).toBe("the quests are down | 0 unread");
   });
 
   it("tells of the voices only where delegates vote, and of whoever passed them on", async () => {
@@ -201,6 +246,20 @@ describe("InboxProvider", () => {
     open("/inbox");
     await pass(100);
     expect(shown()).toBe("the indexer is down | 0 unread");
+  });
+
+  it("asks again soon for what couldn't be read, and then as often as ever", async () => {
+    read.mockRejectedValueOnce(new Error("the indexer refused"));
+    open("/inbox");
+    await pass(100);
+    expect(shown()).toBe("the indexer refused | 0 unread");
+    await pass(20_100);
+    expect(shown()).toBe("quest:0xq | 1 unread");
+    expect(read).toHaveBeenCalledTimes(2);
+    await pass(4 * 60_000);
+    expect(read).toHaveBeenCalledTimes(2);
+    await pass(60_000);
+    expect(read).toHaveBeenCalledTimes(3);
   });
 
   it("follows the clock: a quest's end comes by itself", async () => {
