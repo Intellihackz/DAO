@@ -13,6 +13,7 @@ import {
   useQueryClient,
   type Query,
   type QueryKey,
+  type QueryState,
   type UseQueryOptions,
   type UseQueryResult,
 } from "@tanstack/react-query";
@@ -48,14 +49,39 @@ const beforeConnecting = (queryKey: QueryKey) =>
     { ...(queryKey.at(-1) as object | undefined), address: NOBODY },
   ]);
 
+/**
+ * How much longer a read that failed waits each time to be asked again, and the
+ * longest it does. The indexer refuses a browser that asked too much until the
+ * minute is over, which it is by the second time.
+ */
+const WAIT = 20_000;
+const LONGEST_WAIT = 60_000;
+
+/**
+ * When a read is asked again by itself (ADR 0184): 20 seconds after it failed,
+ * then 40, then every minute. One that answered is asked again every `every`
+ * ms, or never.
+ */
+export const askAgain =
+  (every: number | false = false) =>
+  ({ state }: { state: Pick<QueryState, "status" | "errorUpdateCount"> }) =>
+    state.status === "error"
+      ? Math.min(WAIT * state.errorUpdateCount, LONGEST_WAIT)
+      : every;
+
+/** Stands for the error of a read that is asked again: the library drops it as it starts over. */
+const ASKED_AGAIN = new Error("It couldn't be read, and is asked again");
+
 /** What a part of the page needs to know of a read. */
 export interface IntuitionRead<TData> {
   data: TData | undefined;
   /** It is read for the first time, or waits for a connection to be. */
   isLoading: boolean;
   /**
-   * Why there is nothing to show. Data read again in vain stays as it was, with no
-   * error, so what someone is doing with it, a vote being set, isn't taken away.
+   * Why there is nothing to show, until there is: it stays while the read is asked
+   * again, so the page doesn't start over with it. Data read again in vain stays as
+   * it was, with no error, so what someone is doing with it, a vote being set, isn't
+   * taken away.
    */
   error: Error | null;
 }
@@ -67,15 +93,19 @@ export const readOf = <TData>({
   fetchStatus,
   isLoadingError,
   error,
-}: UseQueryResult<TData, Error>): IntuitionRead<TData> => ({
-  data,
-  // one that is off is idle; with no connection it is paused, and has read nothing yet
-  isLoading: isPending && fetchStatus !== "idle",
-  error: isLoadingError ? error : null,
-});
+  errorUpdateCount,
+}: UseQueryResult<TData, Error>): IntuitionRead<TData> => {
+  const isAskedAgain = isPending && errorUpdateCount > 0;
+  return {
+    data,
+    // one that is off is idle; with no connection it is paused, and has read nothing yet
+    isLoading: isPending && fetchStatus !== "idle" && !isAskedAgain,
+    error: isLoadingError ? error : isAskedAgain ? ASKED_AGAIN : null,
+  };
+};
 
 /**
- * react-query wrapper around gqlRequest.
+ * react-query wrapper around gqlRequest. What fails is asked again by itself.
  * `live`: after the first load, keep the data current with GraphQL
  * subscriptions (browser only), so changes made by anyone show up. Another
  * part of the page that needs it then has it, and doesn't ask again.
@@ -130,6 +160,7 @@ export function useIntuitionQuery<TData, TVars = Record<string, unknown>>(
     meta: { isOwn: !!isOwn },
     placeholderData: (seen, last) =>
       last?.queryHash === beforeConnecting(queryKey) ? seen : undefined,
+    refetchInterval: askAgain(),
     ...queryOptions,
   });
   return readOf(answer);

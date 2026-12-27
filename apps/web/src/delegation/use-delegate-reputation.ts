@@ -20,6 +20,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAddress, type Address } from "viem";
 
 import { accountName } from "@/components/account";
+import { askAgain, readOf } from "@/intuition/use-intuition-query";
 import { widerRead } from "@/intuition/wider-read";
 
 import {
@@ -83,10 +84,11 @@ async function readAtlasEverywhere(
 }
 
 const NONE: VoicesCarried = { voices: 0, members: 0 };
+const MINUTE = 60_000;
 const ATLAS_KEY = ["atlas-signals", "both-networks"];
 /** The indexer's attestations move slowly: kept a few minutes. */
 const ATLAS_QUERY = {
-  staleTime: 5 * 60_000,
+  staleTime: 5 * MINUTE,
   retry: 1,
   refetchOnWindowFocus: false,
 } as const;
@@ -122,15 +124,20 @@ export function useDelegateReputation({
   });
   const queryClient = useQueryClient();
   const wider = () => widerRead<AtlasRead>(queryClient, ATLAS_KEY, shown);
-  const atlas = useQuery({
-    queryKey: [...ATLAS_KEY, shown],
-    queryFn: () => readAtlasEverywhere(shown),
-    enabled: shown.length > 0,
-    // rows about others are left out when they are counted
-    initialData: () => wider()?.data,
-    initialDataUpdatedAt: () => wider()?.readAt,
-    ...ATLAS_QUERY,
-  });
+  const atlas = readOf(
+    useQuery({
+      queryKey: [...ATLAS_KEY, shown],
+      queryFn: () => readAtlasEverywhere(shown),
+      enabled: shown.length > 0,
+      // rows about others are left out when they are counted
+      initialData: () => wider()?.data,
+      initialDataUpdatedAt: () => wider()?.readAt,
+      // half an answer counts too few of them, so the other half is asked for soon
+      refetchInterval: (read) =>
+        askAgain(read.state.data?.isWhole === false && MINUTE)(read),
+      ...ATLAS_QUERY,
+    }),
+  );
 
   const carriedBy = useMemo(
     () => (voices.data ? voicesCarried(voices.data, isMember) : null),

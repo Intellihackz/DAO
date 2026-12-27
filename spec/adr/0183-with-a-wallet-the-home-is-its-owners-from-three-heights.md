@@ -17,6 +17,9 @@ related to the app, its people, its partners, the network and the news, seen fro
 - **A visitor keeps the home there was.** With a wallet connected the page is its owner's.
 - **Everything is ordered by how far one looks from**, You, The DAO and Intuition, and not by kind of data. What the DAO
   needs from them comes first, as the lines of their inbox.
+- **The first height has no title to see.** The page greets its owner right above it, so their name is its title, and
+  the tiles start level with the map (Saulo, 2026-12-26). A screen reader still finds "You", the word on the map's
+  button.
 - **A map shows the same three heights.** Whoever was in the middle takes a place among others one height up. It is
   still at rest, and draws no line until one points at something, since every line at once would be a web. Then it
   draws one claim, with its three parts.
@@ -48,7 +51,7 @@ related to the app, its people, its partners, the network and the news, seen fro
 
 ## Consequences
 
-- The home asks the indexer for about 20 things on arrival and 10 more as one reads down, near what testnet's allows in
-  a minute to someone who moves fast.
+- The home asks the indexer for about 30 things as it opens, and the indexer answers a browser 75 times a minute. What
+  it refuses is asked again by itself (ADR 0184).
 - Testnet has no app and no price to show, so its last height is the emptier one.
 - A new thing goes to the height it belongs to, never to the top, which greets and says what is new.

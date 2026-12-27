@@ -210,7 +210,7 @@ export function MissingItem({
       <ViewNote title={hasError ? "This page couldn’t be loaded" : title}>
         <p>
           {hasError
-            ? "Check your connection and refresh the page."
+            ? "Check your connection. The page keeps trying."
             : "The link may be cut short, or lead to the other network."}
         </p>
         <ButtonLink to={others.href} variant="outline" className="mt-4">

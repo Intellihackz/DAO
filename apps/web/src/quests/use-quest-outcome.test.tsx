@@ -177,6 +177,33 @@ describe("useQuestOutcome: a finished quest's vote is the one at its close (ADR 
     expect(result.current.snapshotError).toBeInstanceOf(Error);
   });
 
+  it("shows the close as soon as it can be read, and what stands in for it until then", async () => {
+    vi.useFakeTimers();
+    net.questEntries = { [id(1)]: [{}] };
+    const loading: boolean[] = [];
+    const { result } = renderHook(
+      () => {
+        const outcome = useQuestOutcome({ questId: id(1), end: END });
+        loading.push(outcome.isLoading);
+        return outcome;
+      },
+      { wrapper: wrapper() },
+    );
+    await act(() => vi.advanceTimersByTimeAsync(1_500));
+    expect(result.current.source).toBe("live");
+    // asked again in vain: the votes as they are now don't come and go meanwhile
+    loading.length = 0;
+    await act(() => vi.advanceTimersByTimeAsync(23_000));
+    expect(loading).not.toContain(true);
+    net.questEntries = { [id(1)]: [FIRST, SECOND] };
+    await act(() => vi.advanceTimersByTimeAsync(40_000));
+    expect(result.current).toMatchObject({
+      source: "snapshot",
+      block: LAST_BLOCK,
+    });
+    expect(winners(result.current)).toHaveLength(2);
+  });
+
   it("counts the votes as they are now while the quest runs", async () => {
     const { result } = render(new Date(Date.now() + 86_400_000));
     expect(winners(result.current)).toEqual([["Moved since", 1]]);

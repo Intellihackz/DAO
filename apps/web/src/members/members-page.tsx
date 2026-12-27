@@ -58,7 +58,7 @@ export function MembersPage({ userAddress }: MembersPageProps) {
       <div className="mt-6">
         {error ? (
           <ViewNote title="Members couldn’t be loaded">
-            Check your connection and refresh the page.
+            Check your connection. The page keeps trying.
           </ViewNote>
         ) : (
           <StakeView

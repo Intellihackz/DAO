@@ -135,7 +135,7 @@ export function MyHome({ me, treasury, community }: MyHomeProps) {
 
       <OnboardingBanner />
 
-      <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 @4xl:grid-cols-[minmax(0,1fr)_24rem] @5xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-4 @4xl:grid-cols-[minmax(0,1fr)_24rem] @5xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div
           ref={sky}
           className="@4xl:sticky @4xl:top-6 @4xl:col-start-2 @4xl:row-start-1 @4xl:self-start"
@@ -190,20 +190,26 @@ export function MyHome({ me, treasury, community }: MyHomeProps) {
 /** The room of what is read once one comes near. */
 const Waiting = () => <Skeleton className="h-96 rounded-lg" />;
 
-/** What the page says from one height. */
+/**
+ * What the page says from one height. The first is about its owner, whose name
+ * right above is its title: "You" is there for a screen reader alone, and the
+ * tiles start level with the sky.
+ */
 function Part({ height, children }: { height: Height; children: ReactNode }) {
   const id = heightId(height);
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6">
       <h2
         id={`${id}-title`}
-        className="text-xl font-semibold tracking-tight text-contrast"
+        className={
+          height === "you"
+            ? "sr-only"
+            : "mb-3 text-xl font-semibold tracking-tight text-contrast"
+        }
       >
         {HEIGHT_LABEL[height]}
       </h2>
-      <div className="mt-3 grid grid-cols-1 gap-4 @xl:grid-cols-2">
-        {children}
-      </div>
+      <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2">{children}</div>
     </section>
   );
 }
