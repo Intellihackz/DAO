@@ -170,6 +170,21 @@ describe("The home of someone with a wallet", () => {
     ).toEqual(["You", "The DAO", "Intuition"]);
   });
 
+  it("has the visitor’s name for the first one’s title, and “You” for a screen reader alone", () => {
+    open();
+    const isSeen = (name: string) =>
+      !screen
+        .getByRole("heading", { level: 2, name })
+        .classList.contains("sr-only");
+    expect(["You", "The DAO", "Intuition"].map(isSeen)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    // the map's button has the same word, so the part keeps it
+    expect(screen.getByRole("region", { name: "You" })).toBeTruthy();
+  });
+
   it("keeps for the next visit only what was read", () => {
     membersError.mockReturnValue(new Error("503"));
     // one of the two networks didn't answer
