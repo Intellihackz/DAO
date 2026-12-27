@@ -247,12 +247,15 @@ describe("what people staked on", () => {
   it("asks who staked in the last seven days, the newest first", async () => {
     const { gql, asked } = indexer({
       signals: [
-        signal(),
+        signal({ id: "1", created_at: "2026-12-26T11:00:00Z" }),
         signal({ id: "2", created_at: "2026-12-26T11:00:00Z" }),
       ],
     });
     const active = await readActiveAccounts(gql, NOW);
     expect(active.map(({ id }) => id)).toEqual(["2", "1"]);
+    expect(asked[0].query).toContain(
+      "order_by: [{ account_id: asc }, { created_at: desc }, { id: desc }]",
+    );
     expect(asked[0].variables).toMatchObject({
       since: "2026-12-19T18:30:00.000Z",
     });
@@ -266,9 +269,10 @@ describe("what people staked on", () => {
         stake("1", "a", "2026-12-26T08:00:00Z"),
         stake("2", "b", "2026-12-26T09:00:00Z"),
         stake("3", "a", "2026-12-26T10:00:00Z"),
+        stake("4", "a", "2026-12-26T10:00:00Z"),
       ]).map(({ id, account, count: all }) => [id, account, all]),
     ).toEqual([
-      ["3", "a", 2],
+      ["4", "a", 3],
       ["2", "b", 1],
     ]);
   });
