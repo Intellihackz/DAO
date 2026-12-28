@@ -622,9 +622,11 @@ describe("keySubmitter", () => {
         value: 0n,
         gas: 1_010_000n,
       })
-      .then(String, String);
+      .then(String, (error: Error) => `${error} ${String(error.cause)}`);
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(await failure).toMatch(/429/);
+    const said = await failure;
+    expect(said).toContain(TX);
+    expect(said).toMatch(/429/);
     vi.useRealTimers();
 
     expect(onSubmitted.mock.calls).toEqual([[TX]]);
