@@ -917,7 +917,8 @@ describe("removeOwnKey (ADR 0083)", () => {
       send: vi.fn<Submitter["send"]>(async (call) => {
         sent.push({ ...call, value: call.value ?? 0n });
         if (call.data === "0x") {
-          if (!transferOk) throw new Error("nonce too low");
+          if (!transferOk)
+            throw new Error("Nonce too low.\n\nRequest Arguments:\n  data: 0x"); // as viem says it
           return {
             hash: "0xbac0" as Hex,
             receipt: {
@@ -1015,6 +1016,8 @@ describe("removeOwnKey (ADR 0083)", () => {
     expect(result).toMatchObject({
       ok: false,
       reason: "gas-not-returned",
+      message:
+        "The key was removed, but its gas did not go back to your wallet (Nonce too low); it is kept in this browser",
       hash: "0xfeed",
     });
     expect(await loadManagerKey(CHAIN, OWNER, keys)).not.toBeNull();

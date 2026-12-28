@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { failedCall } from "@intuition-box/core/delegation/vote";
 import { INTUITION } from "@intuition-box/core/intuition/network";
 import { DangerZone, ModalSection } from "@intuition-box/ui/modal-layout";
 import { Button } from "@waveso/ui/button";
@@ -252,9 +253,7 @@ function Recovery({
         setTicked(new Set(list.filter((c) => !c.recent).map((c) => c.hash)));
       })
       .catch(
-        (error: unknown) =>
-          live &&
-          setReadError(error instanceof Error ? error.message : String(error)),
+        (error: unknown) => live && setReadError(failedCall(error).message),
       );
     return () => {
       live = false;
@@ -486,7 +485,7 @@ function DeclareLost({
         setCandidates(list);
         setTicked(new Set(list.filter((c) => !c.recent).map((c) => c.hash)));
       } catch (error) {
-        setReadError(error instanceof Error ? error.message : String(error));
+        setReadError(failedCall(error).message);
       }
     });
 
@@ -705,7 +704,8 @@ export function BrowserKeys({
       <>
         <p role="alert" className="text-sm text-danger">
           Your delegation account couldn’t be read:{" "}
-          {error.message.replace(/\.+$/, "")}. Refresh the page to retry.
+          {failedCall(error).message.replace(/\.+$/, "")}. Refresh the page to
+          retry.
         </p>
         {children}
       </>
