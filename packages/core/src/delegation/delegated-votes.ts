@@ -26,7 +26,12 @@ import { REDEEMED_DELEGATION } from "./redeemed-votes";
  * deposit is the owner's own vote through its manager link (ADR 0033).
  */
 
-type Account = { id: string; label: string; image: string | null };
+type Account = {
+  id: string;
+  label: string;
+  image: string | null;
+  cached_image?: { safe: boolean | null } | null;
+};
 
 /** The part of an indexer `signals` row this module reads. */
 export type DelegatedSignal = {

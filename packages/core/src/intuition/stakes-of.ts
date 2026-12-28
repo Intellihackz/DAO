@@ -32,6 +32,9 @@ const FIELDS = /* GraphQL */ `
     id
     label
     image
+    cached_image {
+      safe
+    }
   }
   term {
     type
@@ -62,6 +65,7 @@ const signalSchema = z.object({
       id: z.string(),
       label: z.string().nullable(),
       image: z.string().nullable(),
+      cached_image: z.object({ safe: z.boolean().nullable() }).nullable(),
     })
     .nullable(),
   term: z
@@ -87,7 +91,7 @@ const stakeOf = (signal: z.infer<typeof signalSchema>): NetworkStake[] => {
       id,
       account: account.id,
       label: account.label,
-      image: account.image,
+      image: account.cached_image?.safe === false ? null : account.image,
       at: created_at,
       amount: BigInt(delta),
       what: triple

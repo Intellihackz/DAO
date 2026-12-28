@@ -39,6 +39,7 @@ import {
 import { getAddress, isAddress, type Address } from "viem";
 
 import { useCurveId } from "@/intuition/multivault";
+import { accountImageOf } from "@/members/account-image";
 import { isAdmin } from "@/quests/admins";
 
 import { useItemClaims } from "./use-item-claims";
@@ -102,12 +103,14 @@ const FRESH_MS = 6000;
 
 const asQuery = (doc: string) => doc.replace(/^\s*subscription/, "query");
 
-const accountOf = (a: ActivitySignal["account"]) =>
-  a ?? {
-    id: "0x0000000000000000000000000000000000000000",
-    label: "",
-    image: null,
-  };
+const accountOf = (a: ActivitySignal["account"]): Act["account"] =>
+  a
+    ? { id: a.id, label: a.label, image: accountImageOf(a) }
+    : {
+        id: "0x0000000000000000000000000000000000000000",
+        label: "",
+        image: null,
+      };
 
 /** What a claim is about, among the kinds a feed shows; null for any other claim. */
 function subjectOf(

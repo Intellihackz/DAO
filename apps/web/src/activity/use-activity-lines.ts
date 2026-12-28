@@ -46,8 +46,8 @@ export function useActivityLines({
       candidates: members,
     });
   const { nameOf, imageOf } = useAccountNames([
-    ...Object.values(castBy),
     ...events.map((event) => event.account.id),
+    ...Object.values(castBy),
   ]);
   // the redeemed transactions are a wallet's (ADR 0024)
   const items = useMemo(

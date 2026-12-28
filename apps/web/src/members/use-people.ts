@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from "react";
 
-import { atlasAccounts } from "@intuition-box/core/delegation/atlas-signals";
 import { getAddress, type Address } from "viem";
 
 import { accountName } from "@/components/account";
@@ -47,11 +46,7 @@ export function usePeople(accounts: readonly Address[]) {
     [memberKey],
   );
   const reputation = useDelegateReputation({ delegates: accounts, isMember });
-  const attesters = accounts.flatMap((account) => {
-    const { atlas } = reputation.of(account);
-    return atlas ? atlasAccounts(atlas) : [];
-  });
-  const names = useAccountNames([...accounts, ...attesters]);
+  const names = useAccountNames(accounts);
   const known = useMemo(
     () => new Map(candidates.map((c) => [c.account, c])),
     [candidates],

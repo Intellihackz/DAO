@@ -29,6 +29,7 @@ import {
   type AccountStatus,
 } from "@/components/account";
 import { useIntuitionQuery } from "@/intuition/use-intuition-query";
+import { accountImageOf } from "@/members/account-image";
 import { QUEST_SCOPE } from "@/quests/scope";
 
 interface Account {
@@ -36,6 +37,17 @@ interface Account {
   label: string | null;
   image: string | null;
 }
+
+interface RawAccount extends Account {
+  cached_image?: { safe: boolean | null } | null;
+}
+
+/** The account with only a trusted, safe picture; the gradient stands in otherwise. */
+const accountOf = (account: RawAccount): Account => ({
+  id: getAddress(account.id),
+  label: account.label,
+  image: accountImageOf(account),
+});
 
 /** The options under one heading: suggestions are "Active in quests", search results have none. */
 interface OptionGroup {
@@ -51,12 +63,18 @@ const ACTIVE = /* GraphQL */ `
         id
         label
         image
+        cached_image {
+          safe
+        }
       }
       positions(limit: 50) {
         account {
           id
           label
           image
+          cached_image {
+            safe
+          }
         }
       }
       counter_positions(limit: 50) {
@@ -64,6 +82,9 @@ const ACTIVE = /* GraphQL */ `
           id
           label
           image
+          cached_image {
+            safe
+          }
         }
       }
     }
@@ -71,9 +92,9 @@ const ACTIVE = /* GraphQL */ `
 `;
 interface ActiveData {
   triples: Array<{
-    creator: Account | null;
-    positions: Array<{ account: Account | null }>;
-    counter_positions: Array<{ account: Account | null }>;
+    creator: RawAccount | null;
+    positions: Array<{ account: RawAccount | null }>;
+    counter_positions: Array<{ account: RawAccount | null }>;
   }>;
 }
 
@@ -90,6 +111,9 @@ const SEARCH = /* GraphQL */ `
       id
       label
       image
+      cached_image {
+        safe
+      }
     }
   }
 `;
@@ -155,7 +179,7 @@ export function AccountPicker({
     { where: QUEST_SCOPE },
     { staleTime: 60_000 },
   );
-  const search = useIntuitionQuery<{ accounts: Account[] }>(
+  const search = useIntuitionQuery<{ accounts: RawAccount[] }>(
     ["account-search", debounced],
     SEARCH,
     { q: `%${debounced}%` },
@@ -171,7 +195,7 @@ export function AccountPicker({
         ...t.counter_positions.map((p) => p.account),
       ]) {
         if (a?.id && isAddress(a.id) && !seen.has(getAddress(a.id)))
-          seen.set(getAddress(a.id), { ...a, id: getAddress(a.id) });
+          seen.set(getAddress(a.id), accountOf(a));
       }
     }
     // not yet nominated first (members first for a delegate), then named accounts
@@ -190,7 +214,7 @@ export function AccountPicker({
     if (!searching) return suggestions;
     const found = (search.data?.accounts ?? [])
       .filter((a) => isAddress(a.id))
-      .map((a) => ({ ...a, id: getAddress(a.id) }));
+      .map(accountOf);
     // a pasted address that the indexer doesn't know is still valid
     if (isAddress(query) && !found.some((a) => a.id === getAddress(query))) {
       found.unshift({ id: getAddress(query), label: null, image: null });

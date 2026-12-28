@@ -10,7 +10,6 @@ import {
 import { Link } from "react-router";
 
 import type { Stage } from "@intuition-box/core/dao/stage";
-import { atlasAccounts } from "@intuition-box/core/delegation/atlas-signals";
 import {
   capOf,
   diluteShares,
@@ -78,7 +77,9 @@ import {
 
 import { DelegateReputation, ReputationChips } from "./delegate-reputation";
 import { DelegateSignal, type SignalView } from "./delegate-signal";
+import { RELATION_ORDER } from "./relations";
 import { ShareSlider } from "./share-slider";
+import { shownFaces } from "./shown-faces";
 import { useDelegateReputation } from "./use-delegate-reputation";
 import { useDelegateSignals } from "./use-delegate-signals";
 import type {
@@ -695,9 +696,12 @@ export function MyDelegates({
   });
   // names instead of addresses, everywhere: the delegates, their relays, the owners of carried voices
   const found = data?.kind === "found" ? data : null;
-  const attesters = reputationOf.flatMap((address) => {
-    const { atlas } = reputation.of(address);
-    return atlas ? atlasAccounts(atlas) : [];
+  // only the faces shown on the rows' reputation chips, not every attester
+  const rowFaces = rows.flatMap((r) => {
+    const { atlas } = reputation.of(r.delegate);
+    return atlas
+      ? RELATION_ORDER.flatMap((relation) => shownFaces(atlas[relation]))
+      : [];
   });
   const { nameOf, imageOf } = useAccountNames([
     ...rows.map((r) => r.delegate),
@@ -706,7 +710,7 @@ export function MyDelegates({
     ),
     ...(found?.voices ?? []).map((v) => v.owner),
     ...(found?.relays ?? []).map((r) => r.delegate),
-    ...attesters,
+    ...rowFaces,
   ]);
   const protocol = useProtocolConfig();
   const costs = protocol.data

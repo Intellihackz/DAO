@@ -47,6 +47,7 @@ function AvatarImage({ src }: { src: string }) {
       alt=""
       aria-hidden
       className="size-full rounded-full object-cover"
+      loading="lazy"
       onError={() => setFailed(true)}
     />
   );

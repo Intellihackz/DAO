@@ -11,6 +11,7 @@ describe("AccountAvatar", () => {
     );
     const image = container.querySelector("img");
     expect(image?.getAttribute("src")).toBe("https://cdn.example/zed.png");
+    expect(image?.getAttribute("loading")).toBe("lazy");
   });
 
   it("keeps the address gradient for a non-web image link", () => {
