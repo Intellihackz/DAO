@@ -57,7 +57,7 @@ export function PersonReputation({
     return isLoading ? (
       <Skeleton className="h-44 rounded-lg" />
     ) : (
-      <Note>It couldn’t be read. Refresh the page to try again.</Note>
+      <Note>It couldn’t be read yet. The page keeps trying.</Note>
     );
   if (!isAttested(atlas))
     return <Note>Nobody has said anything of them on Atlas yet.</Note>;

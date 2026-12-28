@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { useEndedQuests } from "./use-quests";
+import { useDatedQuests, useEndedQuests } from "./use-quests";
 
 const ADMIN = vi.hoisted(() => "0x868fE5943fc9F1f515b72601951eFA20B693Daf0");
 vi.mock("@/lib/constants", async (original) => ({
@@ -61,5 +61,34 @@ describe("useEndedQuests", () => {
         end: new Date("2026-12-05T23:59:59.999Z"),
       },
     ]);
+  });
+});
+
+describe("useDatedQuests", () => {
+  it("knows the reward an admin gave a quest, and nobody else’s word for one", () => {
+    const reward = (amount: string, creator_id: string) => ({
+      creator_id,
+      predicate: { label: "total cash prize" },
+      object: { label: amount },
+    });
+    const { subject } = quest("0xlive", "Write a guide", [
+      "2026-12-21",
+      "2026-12-27",
+    ]);
+    const triples = subject.as_subject_triples;
+    const read = (...rewards: object[]) => {
+      graph.triples = [
+        {
+          subject: { ...subject, as_subject_triples: [...triples, ...rewards] },
+        },
+      ];
+      return renderHook(() => useDatedQuests()).result.current.quests[0].reward;
+    };
+    const stranger = "0x00000000000000000000000000000000000000aa";
+    expect(read()).toBeUndefined();
+    expect(read(reward("9 ETH", stranger))).toBeUndefined();
+    expect(read(reward("9 ETH", stranger), reward("250 USDC", ADMIN))).toBe(
+      "250 USDC",
+    );
   });
 });

@@ -320,6 +320,22 @@ export type Submitter = {
   }>;
 };
 
+/**
+ * The receipt of a transaction already sent. When it can't be read the error
+ * names the hash: the transaction may still land, so sending again may do it twice.
+ */
+export function sentReceipt(
+  reader: Pick<PublicClient, "waitForTransactionReceipt">,
+  hash: Hex,
+): Promise<TransactionReceipt> {
+  return reader.waitForTransactionReceipt({ hash }).catch((cause: unknown) => {
+    throw new Error(
+      `Sent as ${hash}, but its result could not be read. Check it before you send again.`,
+      { cause },
+    );
+  });
+}
+
 /** A local key as submitter: it signs and sends the transaction itself, then waits for the receipt. */
 export function keySubmitter(
   account: LocalAccount,
@@ -335,7 +351,7 @@ export function keySubmitter(
     async send({ to, data, value, gas }) {
       const hash = await wallet.sendTransaction({ to, data, value, gas });
       onSubmitted?.(hash);
-      const receipt = await reader.waitForTransactionReceipt({ hash });
+      const receipt = await sentReceipt(reader, hash);
       if (receipt.status === "success") return { hash, receipt };
       // a receipt carries no revert data: run the same call again at its block
       let revert: Hex | null = null;

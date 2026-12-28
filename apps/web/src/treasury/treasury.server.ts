@@ -24,6 +24,7 @@ import { erc20Abi, multicall3Abi, parseAbi, type Address } from "viem";
 
 import { mainnetClient } from "@/intuition/viem.server";
 import { getEthPrice } from "@/lib/pricefeeds";
+import { remember } from "@/lib/remember.server";
 
 import type { Treasury, TreasurySafe } from "./types";
 
@@ -42,65 +43,12 @@ const TRANSFERS_TTL_MS = 60 * 60_000;
 // The notes come from a second list, one more read per Safe: every hour, that
 // is 1,440 more.
 const NOTES_TTL_MS = 60 * 60_000;
-/** After a failed read, how long before asking again: a source that is down is not hammered. */
-const RETRY_MS = 60_000;
 const FETCH_TIMEOUT_MS = 10_000;
 
 const safeAbi = parseAbi([
   "function getOwners() view returns (address[])",
   "function getThreshold() view returns (uint256)",
 ]);
-
-interface Slot<T> {
-  data?: T;
-  /** Whether the last read failed. */
-  isStale: boolean;
-  /** No new read before this time. */
-  freshUntil: number;
-  pending?: Promise<void>;
-}
-
-interface Remembered<T> {
-  /** The last good answer, however old. `undefined` when there never was one. */
-  data: T | undefined;
-  /** Whether the last read failed, so `data` is older than it should be. */
-  isStale: boolean;
-}
-
-const slots = new Map<string, Slot<unknown>>();
-
-/**
- * `read`'s answer, kept in memory for `ttlMs`. When a read fails the last
- * good answer is served, and the next read waits `RETRY_MS`. Visitors who
- * arrive during a read share it.
- */
-async function remember<T>(
-  key: string,
-  ttlMs: number,
-  read: () => Promise<T>,
-): Promise<Remembered<T>> {
-  // the map holds every slot as unknown: each key is only ever read as its own T
-  const slot = (slots.get(key) ?? { isStale: false, freshUntil: 0 }) as Slot<T>;
-  slots.set(key, slot);
-  if (Date.now() >= slot.freshUntil) {
-    slot.pending ??= read()
-      .then((data) => {
-        slot.data = data;
-        slot.isStale = false;
-        slot.freshUntil = Date.now() + ttlMs;
-      })
-      .catch((error: unknown) => {
-        console.error(`Treasury: reading ${key} failed`, error);
-        slot.isStale = true;
-        slot.freshUntil = Date.now() + RETRY_MS;
-      })
-      .finally(() => {
-        slot.pending = undefined;
-      });
-    await slot.pending;
-  }
-  return { data: slot.data, isStale: slot.isStale };
-}
 
 // ------------------------------------------------------------------ the chain
 

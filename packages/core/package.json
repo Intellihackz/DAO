@@ -5,6 +5,7 @@
   "description": "The DAO's rules with no React, for quests, delegation and the Intuition protocol.",
   "type": "module",
   "exports": {
+    "./community/*": "./src/community/*.ts",
     "./dao/*": "./src/dao/*.ts",
     "./delegation/*": "./src/delegation/*.ts",
     "./intuition/*": "./src/intuition/*.ts",

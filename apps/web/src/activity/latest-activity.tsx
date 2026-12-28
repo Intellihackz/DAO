@@ -64,7 +64,7 @@ export function LatestActivity(item: LatestActivityProps) {
         ) : lines.length === 0 ? (
           <p className="rounded-lg border border-dashed border-edge px-4 py-8 text-center text-sm text-muted">
             {isOffline
-              ? "Activity is unavailable right now. Check your connection and refresh the page."
+              ? "Activity is unavailable right now. The page keeps trying."
               : emptyOf(item)}
           </p>
         ) : (

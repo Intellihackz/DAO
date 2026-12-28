@@ -1,0 +1,46 @@
+---
+title: Your home
+description: What the first page shows once your wallet is connected, how the map beside it reads, and where each figure comes from.
+---
+
+<Facts>
+  <Fact value="3" label="heights to look from: you, the DAO, Intuition" />
+  <Fact value="4" label="things it counts since your last visit" />
+  <Fact value="0" label="keys or accounts it needs" />
+</Facts>
+
+The home page is for everyone. To a visitor it says what the DAO is and what its members decide. Once your wallet is connected it is yours: everything around you, from what is yours to the whole network.
+
+## What is new
+
+Under your name, the page says what changed since you were last here: entries, members, values, and people who trust you. What the DAO needs from you is in your [inbox](/docs/guide/inbox), the first tile.
+
+What can't be read is left out, or its tile says so, and the page keeps trying. It never tells you that nobody voted unless it knows.
+
+## The three heights
+
+- **You.** The last lines of your [inbox](/docs/guide/inbox), what you back across Intuition, what others say of you, your delegates and the voices you carry, and what the people who vouch for you staked on last.
+- **The DAO.** The quest under way, the members, the treasury, the values with the most support, and the last [activity](/docs/guide/activity).
+- **Intuition.** How much is staked on the network each day, the apps built on it, the community's next calls, what was merged in its apps, and where people talk. On mainnet it has the price of TRUST too.
+
+## The map
+
+The map shows who and what is around you at each height. Pick a height with its three buttons. On a wide screen it also goes up as you read down.
+
+- **You are in the middle first.** The people who vouch for you on [Atlas](https://atlas.box) stand around you, the closest ones nearest. A member's face has a green ring.
+- **Then you are one of the members**, around the DAO. Further out is what they decide.
+- **Then the DAO is one of the apps** around Intuition. Each dot is someone who staked there this week.
+- **Point at anything** and it says why it is there, as the claim that ties it, with its three parts. Everything on it opens.
+- **On a phone** the first tap says why something is there, and the next one opens it.
+- **From the keyboard** the map is one stop for the Tab key. The arrows go around it, and Enter opens what they are on.
+
+<Callout type="info">
+  What you had seen on your last visit is kept in your browser, for each wallet
+  and network. Another browser starts anew.
+</Callout>
+
+## The home and the inbox
+
+The inbox tells what happened to what is yours, one line per item, and a line is read once you have seen it. The home says where everything stands. The lines it shows are the inbox's own, so one read in either place is read in both.
+
+Sources: ADR 0183, ADR 0179, ADR 0034, `spec/CONTEXT.md`, `spec/plan/home.md`, `apps/web/src/home/my-home.tsx`, `apps/web/src/home/sky.tsx`, `apps/web/src/home/use-scenes.ts`, `apps/web/src/home/use-last-visit.ts`, `apps/web/src/home/community.server.ts`

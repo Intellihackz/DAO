@@ -178,7 +178,7 @@ export function StageView<T extends ViewItem>({
         hasNoStakes
           ? {
               title: "Your stakes couldn’t be read",
-              hint: "Check your connection and refresh the page.",
+              hint: "Check your connection. The page keeps trying.",
               onClear: clear,
             }
           : q.trim() !== "" || view.mine !== null
