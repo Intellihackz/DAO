@@ -29,6 +29,7 @@ import {
 import { listSignedByThroughManager } from "@intuition-box/core/delegation/published-delegations";
 import { askPublisher } from "@intuition-box/core/delegation/publisher-client";
 import { revokeManagerLink } from "@intuition-box/core/delegation/revocation";
+import { failedCall } from "@intuition-box/core/delegation/vote";
 import { useQuery } from "@tanstack/react-query";
 import type { Address, Hex } from "viem";
 
@@ -398,8 +399,7 @@ export function useManagerSecurity() {
               submitter: keySubmitter(old),
             });
           } catch (error) {
-            const cause =
-              error instanceof Error ? error.message : String(error);
+            const cause = failedCall(error).message.replace(/\.$/, "");
             throw new Error(
               `The removed key’s gas did not go back to your wallet (${cause}); nothing was changed, try again`,
             );
