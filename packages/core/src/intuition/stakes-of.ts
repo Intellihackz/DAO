@@ -97,12 +97,16 @@ const stakeOf = (signal: z.infer<typeof signalSchema>): NetworkStake[] => {
   ];
 };
 
+/** Newest first, breaking equal-block ties by signal id descending. */
+const byNewest = (a: NetworkStake, b: NetworkStake) =>
+  b.at.localeCompare(a.at) || b.id.localeCompare(a.id);
+
 /** The latest stake of each account among `stakes`, the newest first. */
 export function latestByAccount(
   stakes: readonly NetworkStake[],
 ): LatestStake[] {
   const latest = new Map<string, LatestStake>();
-  for (const stake of [...stakes].sort((a, b) => b.at.localeCompare(a.at))) {
+  for (const stake of [...stakes].sort(byNewest)) {
     const known = latest.get(stake.account);
     if (known) known.count++;
     else latest.set(stake.account, { ...stake, count: 1 });
@@ -159,7 +163,7 @@ const ACTIVE_ACCOUNTS = /* GraphQL */ `
     signals(
       where: { created_at: { _gte: $since } }
       distinct_on: account_id
-      order_by: [{ account_id: asc }, { created_at: desc }]
+      order_by: [{ account_id: asc }, { created_at: desc }, { id: desc }]
       limit: $limit
     ) {
       ${FIELDS}
@@ -178,7 +182,7 @@ export async function readActiveAccounts(
       limit: MOST_ACTIVE,
     }),
   );
-  return signals.flatMap(stakeOf).sort((a, b) => b.at.localeCompare(a.at));
+  return signals.flatMap(stakeOf).sort(byNewest);
 }
 
 /** What some accounts staked on lately, anywhere on Intuition, the newest first. */
