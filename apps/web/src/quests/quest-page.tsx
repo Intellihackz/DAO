@@ -35,7 +35,6 @@ import {
   questSchedule,
   UNNAMED_QUEST,
   useQuestAtom,
-  type QuestIpfsData,
 } from "./use-quests";
 
 const PAGE = { href: "/quests", label: "Quests" };
@@ -48,7 +47,7 @@ export interface QuestPageProps {
 
 /** One quest on one page, from its brief to its results. */
 export function QuestPage({ id, userAddress }: QuestPageProps) {
-  const { atom, ipfs, isLoading, error } = useQuestAtom(id);
+  const { atom, isLoading, error } = useQuestAtom(id, { live: true });
   if (isLoading) return <ItemPageSkeleton kind="Quest" />;
   if (!atom)
     return (
@@ -60,20 +59,20 @@ export function QuestPage({ id, userAddress }: QuestPageProps) {
         others={{ href: PAGE.href, label: "See every quest" }}
       />
     );
-  return <Quest atom={atom} ipfs={ipfs} userAddress={userAddress} />;
+  return <Quest atom={atom} userAddress={userAddress} />;
 }
 
 function Quest({
   atom,
-  ipfs,
   userAddress,
 }: {
   atom: AtomWithTriples;
-  ipfs: QuestIpfsData | null;
   userAddress?: string;
 }) {
   const id = atom.term_id;
-  const title = atom.label || ipfs?.name || UNNAMED_QUEST;
+  const title = atom.label || UNNAMED_QUEST;
+  // what its proposer wrote, and where the brief is
+  const { description, url } = atom.value?.thing ?? {};
   // the countdown opens the quest as it reaches 0
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   // and a page left open turns to the results as the quest ends
@@ -149,11 +148,11 @@ function Quest({
     <ItemPage
       page={PAGE}
       title={title}
-      description={ipfs?.description}
-      cover={ipfsToGatewayUrl(atom.image) || ipfsToGatewayUrl(ipfs?.image)}
+      description={description ?? undefined}
+      cover={ipfsToGatewayUrl(atom.image)}
       actions={
         <QuestActions
-          briefUrl={ipfs?.url}
+          briefUrl={url ?? undefined}
           submitHref={stage === "live" ? submitHref : undefined}
         />
       }
