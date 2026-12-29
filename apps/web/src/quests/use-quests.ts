@@ -24,12 +24,7 @@ import {
   type LaterDateHolder,
   type ScheduleTriple,
 } from "@intuition-box/core/quests/schedule";
-import {
-  useQueries,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { getAddress } from "viem";
 
 import { useCurveId } from "@/intuition/multivault";
@@ -61,21 +56,11 @@ export interface Quest {
   endDate: string;
   /** 'UTC' when the dates are timestamp atoms: show them as UTC days (ADR 0010) */
   timeZone?: "UTC";
-  /** the brief: the quest atom's `url` */
-  briefUrl?: string;
   stage: Stage;
   createdAt: string;
   /** who proposed it: the address that made its claim */
   proposer: string;
 }
-
-/** Schema.org Thing JSON pinned to IPFS for a quest atom. */
-export type QuestIpfsData = {
-  name?: string;
-  description?: string;
-  image?: string;
-  url?: string;
-};
 
 const IPFS_GATEWAY =
   (import.meta.env?.VITE_IPFS_GATEWAY as string | undefined) ||
@@ -90,23 +75,6 @@ export const ipfsToGatewayUrl = (url?: string | null): string | undefined => {
 
 export const isTermId = (id?: string | null): id is string =>
   !!id && /^0x[0-9a-fA-F]{64}$/.test(id);
-
-async function fetchIpfsJson(
-  data: string | null | undefined,
-): Promise<QuestIpfsData | null> {
-  if (!data?.startsWith("ipfs://")) return null;
-  const res = await fetch(ipfsToGatewayUrl(data)!);
-  if (!res.ok) throw new Error(`IPFS HTTP ${res.status}`);
-  return (await res.json()) as QuestIpfsData;
-}
-
-const ipfsQueryOptions = (data: string | null | undefined) => ({
-  queryKey: ["ipfs-json", data],
-  queryFn: () => fetchIpfsJson(data),
-  enabled: !!data?.startsWith("ipfs://"),
-  staleTime: Infinity,
-  retry: 1,
-});
 
 /**
  * Stage from the admin schedule: timestamp atoms an admin holds shares on
@@ -194,7 +162,7 @@ export interface DatedQuest extends InboxQuest {
   reward?: string;
 }
 
-/** Every quest by its dates, without the briefs `useQuests` reads. */
+/** Every quest by its dates. */
 export function useDatedQuests(options: QuestClaimsOptions = {}): {
   quests: DatedQuest[];
   isLoading: boolean;
@@ -250,7 +218,7 @@ export function useEndedQuests(): EndedQuest[] {
 }
 
 /**
- * Every quest, with its brief. Reward and pinned dates come from admin-created
+ * Every quest, with what to do. Reward and pinned dates come from admin-created
  * triples (see ontology.ts), timestamp dates from triples an admin holds
  * shares on (see schedule.ts).
  */
@@ -259,28 +227,21 @@ export function useQuests(options: { enabled?: boolean } = {}) {
   // a quest opens and ends on a page left open too
   const now = new Date(useNow(60_000));
 
-  // Description and brief URL are not indexed: fetch each quest's IPFS JSON.
-  const ipfsResults = useQueries({
-    queries: triples.map((t) => ipfsQueryOptions(t.subject?.data)),
-  });
-
-  const quests: Quest[] = triples.map((triple, i) => {
+  const quests: Quest[] = triples.map((triple) => {
     const subject = triple.subject!;
-    const ipfs = ipfsResults[i]?.data ?? null;
     const meta = subject.as_subject_triples;
     const schedule = questSchedule(meta, now);
 
     return {
       id: subject.term_id,
-      title: subject.label || ipfs?.name || UNNAMED_QUEST,
-      description: ipfs?.description || "",
+      title: subject.label || UNNAMED_QUEST,
+      description: subject.value?.thing?.description ?? "",
       // object label is already "<amount> <ticker>"
       reward: adminMetaValue(meta, META.reward) || "",
-      image: ipfsToGatewayUrl(subject.image) || ipfsToGatewayUrl(ipfs?.image),
+      image: ipfsToGatewayUrl(subject.image),
       startDate: schedule.start?.toISOString() ?? "",
       endDate: schedule.end?.toISOString() ?? "",
       timeZone: schedule.timeZone,
-      briefUrl: ipfs?.url || undefined,
       stage: schedule.stage,
       createdAt: triple.created_at,
       proposer: triple.creator_id,
@@ -311,10 +272,14 @@ function listedQuest(queryClient: QueryClient, termId?: string) {
 }
 
 /**
- * One quest atom (by bytes32 term_id) + its IPFS JSON (description). Opened
- * from the list, it is there at once.
+ * One quest atom (by bytes32 term_id), with what to do and its brief. Opened
+ * from the list, it is there at once. `live`: it follows the graph, which reads
+ * the name and the brief of a quest a few seconds after it is published.
  */
-export function useQuestAtom(termId: string | undefined) {
+export function useQuestAtom(
+  termId: string | undefined,
+  { live = false }: { live?: boolean } = {},
+) {
   const curveId = useCurveId();
   const valid = isTermId(termId);
 
@@ -325,17 +290,15 @@ export function useQuestAtom(termId: string | undefined) {
     { termId: termId ?? "", curveId, admins: SCHEDULE_ADMINS },
     {
       enabled: valid,
+      live,
       staleTime: 30_000,
       initialData: () => listedQuest(queryClient, termId)?.data,
       initialDataUpdatedAt: () => listedQuest(queryClient, termId)?.readAt,
     },
   );
-  const atom = atomQuery.data?.atom ?? null;
-  const ipfsQuery = useQuery(ipfsQueryOptions(atom?.data));
 
   return {
-    atom,
-    ipfs: ipfsQuery.data ?? null,
+    atom: atomQuery.data?.atom ?? null,
     isLoading: valid && atomQuery.isLoading,
     error: !valid
       ? new Error(`Invalid quest id: ${termId ?? "(none)"}`)
