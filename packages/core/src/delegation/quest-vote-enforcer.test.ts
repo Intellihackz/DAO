@@ -24,7 +24,6 @@ import {
   MAX_TERMS_PER_CALL,
   TERMS_LENGTH,
   decodeEnforcerTerms,
-  decodeQuestVoteTerms,
   encodeLinkedTerms,
   encodeManagerLinkTerms,
   encodeQuestVoteArgs,
@@ -250,18 +249,6 @@ describe("QuestVoteEnforcer terms (ADR 0008)", () => {
       ),
     ).toEqual([WALLET, COLLECTION, terms.capPerQuest]);
   });
-
-  it("decode back to what was encoded", () => {
-    expect(decodeQuestVoteTerms(encodeQuestVoteTerms(terms))).toEqual(terms);
-  });
-
-  it("decode to null at any other length", () => {
-    expect(decodeQuestVoteTerms("0x")).toBeNull();
-    expect(decodeQuestVoteTerms(`${encodeQuestVoteTerms(terms)}00`)).toBeNull();
-    expect(
-      decodeQuestVoteTerms(encodeQuestVoteTerms(terms).slice(0, 130) as Hex),
-    ).toBeNull();
-  });
 });
 
 describe("QuestVoteEnforcer terms of every layout (ADRs 0033, 0039)", () => {
@@ -376,23 +363,6 @@ describe("QuestVoteEnforcer terms of every layout (ADRs 0033, 0039)", () => {
 
   it("a non-hex value decodes to null", () => {
     expect(decodeEnforcerTerms("not hex" as Hex)).toBeNull();
-  });
-
-  it("the 96-byte decoder still reads only a delegation’s terms", () => {
-    expect(
-      decodeQuestVoteTerms(
-        encodeManagerLinkTerms({ ...base, manager: MANAGER }),
-      ),
-    ).toBeNull();
-    expect(
-      decodeQuestVoteTerms(
-        encodeLinkedTerms({
-          ...base,
-          manager: zeroAddress,
-          delegateLink: LINK,
-        }),
-      ),
-    ).toBeNull();
   });
 });
 

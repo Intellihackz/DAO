@@ -18,7 +18,7 @@
  * test that states why it is skipped: that one is listed. When a chain has not
  * answered through the whole wait, the next suite on it tries only once.
  */
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import {
   appendFileSync,
   globSync,
@@ -450,12 +450,6 @@ if (!suites.length) throw new Error(`no fork suite matches "${filter}"`);
 
 mkdirSync(LOGS, { recursive: true });
 console.log(`logs: ${LOGS}`);
-// delegation.fork deploys QuestVoteEnforcer from the Foundry build output.
-if (
-  spawnSync("forge", ["build"], { cwd: CONTRACTS, stdio: "inherit" }).status
-) {
-  throw new Error("forge build failed");
-}
 await new Promise<void>((done) => proxy.listen(0, "127.0.0.1", done));
 const proxyUrl = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
 

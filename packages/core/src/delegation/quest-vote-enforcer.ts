@@ -235,13 +235,6 @@ export function encodeLinkedTerms({
   ]);
 }
 
-/** A delegation's 96-byte terms, or null for any other layout or length. */
-export function decodeQuestVoteTerms(terms: Hex): QuestVoteTerms | null {
-  if (!isHex(terms) || size(terms) !== TERMS_LENGTH) return null;
-  const [wallet, domainId, capPerQuest] = decodeAbiParameters(TERMS_ABI, terms);
-  return { wallet, domainId, capPerQuest };
-}
-
 /**
  * The terms of any Quest link, as `QuestVoteEnforcer.getTermsInfo` reads them,
  * or null where it reverts: a length other than 96, 128 or 160 bytes, or a
