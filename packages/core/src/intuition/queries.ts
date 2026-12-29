@@ -27,6 +27,16 @@ const ATOM_FIELDS = /* GraphQL */ `
   creator_id
 `;
 
+/** What the indexer read of a pinned atom, besides its name and picture (`AtomThing`). */
+const THING_FIELDS = /* GraphQL */ `
+  value {
+    thing {
+      description
+      url
+    }
+  }
+`;
+
 const VAULT_FIELDS = /* GraphQL */ `
   curve_id
   total_shares
@@ -90,10 +100,11 @@ export type SubjectTriple = {
   positions?: PositionLite[];
 };
 
-export type AtomWithTriples = AtomLite & {
-  term: { vaults: VaultState[] } | null;
-  as_subject_triples: SubjectTriple[];
-};
+export type AtomWithTriples = AtomLite &
+  AtomThing & {
+    term: { vaults: VaultState[] } | null;
+    as_subject_triples: SubjectTriple[];
+  };
 
 export type TripleDetailed = {
   term_id: string;
@@ -105,7 +116,10 @@ export type TripleDetailed = {
   object: AtomLite | null;
 };
 
-/** schema.org Thing fields the indexer resolves from an atom's IPFS data */
+/**
+ * schema.org Thing fields the indexer resolves from an atom's IPFS data, with
+ * its label and image, a few seconds after the atom
+ */
 export type AtomThing = {
   value?: {
     thing?: { description?: string | null; url?: string | null } | null;
@@ -157,6 +171,7 @@ export const GET_TRIPLES_DETAILED = /* GraphQL */ `
       creator_id
       subject {
         ${ATOM_FIELDS}
+        ${THING_FIELDS}
         term {
           vaults(where: { curve_id: { _eq: $curveId } }) {
             ${VAULT_FIELDS}
@@ -220,12 +235,7 @@ export const GET_TRIPLES_WITH_POSITIONS = /* GraphQL */ `
       creator_id
       subject {
         ${ATOM_FIELDS}
-        value {
-          thing {
-            description
-            url
-          }
-        }
+        ${THING_FIELDS}
       }
       predicate {
         ${ATOM_FIELDS}
@@ -279,6 +289,7 @@ export const GET_ATOM = /* GraphQL */ `
   query GetAtom($termId: String!, $curveId: numeric!, $admins: [String!] = []) {
     atom(term_id: $termId) {
       ${ATOM_FIELDS}
+      ${THING_FIELDS}
       term {
         vaults(where: { curve_id: { _eq: $curveId } }) {
           ${VAULT_FIELDS}

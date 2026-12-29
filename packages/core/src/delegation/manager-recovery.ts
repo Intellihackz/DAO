@@ -57,6 +57,7 @@ import {
   type Submitter,
   type UserOpResult,
 } from "./user-operation";
+import { failedCall } from "./vote";
 
 /**
  * A lost browser key (ADR 0051): the browser storage was cleared or the user
@@ -821,7 +822,7 @@ export async function removeOwnKey({
   try {
     returned = await returnKeyGas({ client, to: owner, submitter });
   } catch (error) {
-    const cause = error instanceof Error ? error.message : String(error);
+    const cause = failedCall(error).message.replace(/\.$/, "");
     return {
       ok: false,
       reason: "gas-not-returned",

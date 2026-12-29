@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { failedCall } from "@intuition-box/core/delegation/vote";
 import type { Address } from "viem";
 
 import {
@@ -77,7 +78,7 @@ export function useAgentHandoff(
     if (handoff.returnUrl) keepReturn(wallet, handoff.returnUrl);
     if (handoff.setupCode !== keptSetup)
       addSetup(handoff.setupCode).catch((error: unknown) =>
-        setProblem(error instanceof Error ? error.message : String(error)),
+        setProblem(failedCall(error).message),
       );
   }, [wallet, loaded, handoff, keptSetup, addSetup]);
 

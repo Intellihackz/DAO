@@ -656,18 +656,32 @@ describe("ManagerSecurity: adding this browser reads short (ADR 0088)", () => {
     expect(screen.queryByText(/Reading your published delegations/)).toBeNull();
   });
 
-  it("still says when the list could not be read", async () => {
+  // viem's messages go on for many lines, with the request and its data
+  const RPC_DOWN = new Error(
+    `HTTP request failed.\n\nURL: https://rpc.example\nRequest body: {"data":"0x${"0".repeat(640)}"}`,
+  );
+
+  it("still says when the list could not be read, in one line", async () => {
     render(
       <BrowserKeys
-        security={inState("no-key", async () =>
-          Promise.reject(new Error("publisher down")),
-        )}
+        security={inState("no-key", async () => Promise.reject(RPC_DOWN))}
       />,
     );
     expect(
       await screen.findByText(
-        /Your published delegations couldn’t be read: publisher down/,
+        "Your published delegations couldn’t be read: HTTP request failed.",
       ),
     ).toBeTruthy();
+  });
+
+  it("says in one line why the delegation account couldn’t be read", () => {
+    render(
+      <BrowserKeys
+        security={{ ...securityHook(), data: undefined, error: RPC_DOWN }}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Your delegation account couldn’t be read: HTTP request failed. Refresh the page to retry.",
+    );
   });
 });

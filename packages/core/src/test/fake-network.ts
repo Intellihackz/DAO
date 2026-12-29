@@ -42,6 +42,7 @@ import {
   type PublicationKind,
 } from "../delegation/publication";
 import type { QuestVoteEnforcerConfig } from "../delegation/quest-vote-enforcer";
+import { REDEEMED_DELEGATION } from "../delegation/redeemed-votes";
 import type { SignedDelegation } from "../delegation/signing";
 import { userOpHash } from "../delegation/user-operation";
 import { deriveVotingAccount } from "../delegation/voting-account";
@@ -117,6 +118,7 @@ export const net = {
   /** Transaction hash (lowercase) → its sender, for `getTransaction`; a hash not listed fails. */
   txSenders: {} as Record<string, Address>,
   txReads: [] as string[],
+  receiptReads: [] as string[],
   receiptLogs: [] as Log[],
   /** The delegate signal's world: membership claims, each quest's entries, who holds what (`account:term`, lowercase), the reads made. */
   claims: [] as Array<{ term_id: Hex; subject: { data: string } }>,
@@ -169,6 +171,7 @@ export function resetNet(wallet: Address | undefined) {
     logsError: null,
     txSenders: {},
     txReads: [],
+    receiptReads: [],
     receiptLogs: [],
     claims: [],
     questEntries: {},
@@ -234,6 +237,30 @@ function entryPointLogs(tx: Sent): Log[] {
         ),
       }) as unknown as Log,
   );
+}
+
+/** A `RedeemedDelegation` log as the canonical DelegationManager emits it, for receipt-based attribution tests. */
+export function redeemedDelegationLog(
+  rootDelegator: Address,
+  redeemer: Address,
+  address: Address = FRAMEWORK.delegationManager,
+): Log {
+  const topics = encodeEventTopics({
+    abi: [REDEEMED_DELEGATION],
+    eventName: "RedeemedDelegation",
+    args: { rootDelegator, redeemer },
+  });
+  const data = encodeAbiParameters(REDEEMED_DELEGATION.inputs.slice(2), [
+    {
+      delegate: redeemer,
+      delegator: rootDelegator,
+      authority: `0x${"ff".repeat(32)}`,
+      caveats: [],
+      salt: 1n,
+      signature: "0x",
+    },
+  ]);
+  return { address, topics, data } as unknown as Log; // only address, topics and data are read by parseEventLogs
 }
 
 /** Records a sent transaction, its hash and its receipt logs (those a test set, else the EntryPoint's). */
@@ -305,6 +332,12 @@ export const fakeClient = {
     const from = net.txSenders[hash.toLowerCase()];
     if (!from) throw new Error("transaction not found");
     return { hash, from };
+  },
+  getTransactionReceipt: async ({ hash }: { hash: Hex }) => {
+    net.receiptReads.push(hash);
+    const logs = net.txLogs[hash.toLowerCase()];
+    if (!logs) throw new Error("receipt not found");
+    return { transactionHash: hash, logs };
   },
   call: async () => {
     if (net.callError) throw net.callError;

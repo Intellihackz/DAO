@@ -58,9 +58,10 @@ export interface TxErrorProps {
   message: string;
 }
 
+/** Why it failed. A transaction hash is one long word, broken anywhere so the form keeps its width on a phone. */
 export function TxError({ message }: TxErrorProps) {
   return (
-    <p role="alert" className="text-sm text-danger">
+    <p role="alert" className="text-sm wrap-anywhere text-danger">
       {message}
     </p>
   );

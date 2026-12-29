@@ -82,14 +82,15 @@ describe("useAgentHandoff: the agent hands its setup over and gets the limits ba
     await waitFor(() => expect(result.current.delivery).toBe("sent"));
   });
 
-  it("shows why a setup was refused", async () => {
-    addSetup.mockRejectedValueOnce(
-      new Error("This setup is for another wallet."),
-    );
+  it.each([
+    ["refused", "This setup is for another wallet."],
+    ["not read, in one line", "HTTP request failed.\n\nURL: https://rpc.test"],
+  ])("shows why a setup was %s", async (_, message) => {
+    addSetup.mockRejectedValueOnce(new Error(message));
     arrive(`#agent-setup=${SETUP}`);
     const { result } = renderHook(() => useAgentHandoff(agent(), WALLET));
     await waitFor(() =>
-      expect(result.current.problem).toBe("This setup is for another wallet."),
+      expect(result.current.problem).toBe(message.split("\n")[0]),
     );
     expect(result.current.delivery).toBe("none");
   });

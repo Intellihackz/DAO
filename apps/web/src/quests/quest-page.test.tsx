@@ -15,14 +15,14 @@ const ID = `0x${"1c".repeat(32)}`;
 const DAY = 24 * 60 * 60 * 1000;
 const PROPOSER = "0x00000000000000000000000000000000000000Aa";
 
-const read = vi.fn<() => object>();
+const read = vi.fn<(id: string, how?: { live?: boolean }) => object>();
 const schedule = vi.fn<() => object>();
 const entries = vi.fn<(questId?: string) => object[]>();
 const outcome = vi.fn<() => object>();
 const isAdmin = vi.fn<() => boolean>();
 vi.mock("./use-quests", async (original) => ({
   ...(await original<object>()),
-  useQuestAtom: () => read(),
+  useQuestAtom: (...asked: Parameters<typeof read>) => read(...asked),
   questSchedule: () => schedule(),
 }));
 vi.mock("./use-quest-triples", () => ({
@@ -98,6 +98,12 @@ const atom = {
   created_at: "2026-12-01T00:00:00Z",
   // whoever wrote the same words first made the atom; the claim is who proposed it
   creator_id: "0x00000000000000000000000000000000000000bB",
+  value: {
+    thing: {
+      description: "Test the website with someone new to it.",
+      url: "https://example.com/brief",
+    },
+  },
   as_subject_triples: [
     {
       creator_id: PROPOSER,
@@ -143,10 +149,6 @@ beforeEach(() => {
   isAdmin.mockReturnValue(false);
   read.mockReturnValue({
     atom,
-    ipfs: {
-      description: "Test the website with someone new to it.",
-      url: "https://example.com/brief",
-    },
     isLoading: false,
     error: null,
   });
@@ -212,10 +214,10 @@ describe("A quest in the peek", () => {
 
   it("leaves the tab's title alone while it is read, and when there is nothing to read", () => {
     document.title = "Quests";
-    read.mockReturnValue({ atom: null, ipfs: null, isLoading: true });
+    read.mockReturnValue({ atom: null, isLoading: true });
     peekAt("proposed").unmount();
     expect(document.title).toBe("Quests");
-    read.mockReturnValue({ atom: null, ipfs: null, isLoading: false });
+    read.mockReturnValue({ atom: null, isLoading: false });
     peekAt("proposed");
     expect(screen.getByText("No quest at this address")).toBeTruthy();
     expect(document.title).toBe("Quests");
@@ -241,12 +243,15 @@ describe("A quest's page", () => {
     }
   });
 
-  it("names the quest, in the tab too, and leads to its brief", () => {
+  it("names the quest, in the tab too, says what to do and leads to its brief", () => {
     open("ended");
     expect(
       screen.getByRole("heading", { level: 1, name: atom.label }),
     ).toBeTruthy();
     expect(document.title).toBe("Give actionable feedback · Intuition Box DAO");
+    expect(
+      screen.getByText("Test the website with someone new to it."),
+    ).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Read the brief" }).getAttribute("href"),
     ).toBe("https://example.com/brief");
@@ -254,6 +259,20 @@ describe("A quest's page", () => {
       panel().getByRole("link", { name: "zet.box" }).getAttribute("href"),
     ).toBe(`/members/${PROPOSER}`);
     expect(panel().getByText("Dec 5, 2026")).toBeTruthy();
+  });
+
+  it("follows a quest just published, until the indexer has read its name and its brief", () => {
+    read.mockReturnValue({
+      atom: { ...atom, label: null, value: null },
+      isLoading: false,
+      error: null,
+    });
+    open("proposed");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Unnamed quest" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Read the brief" })).toBeNull();
+    expect(read).toHaveBeenCalledWith(ID, { live: true });
   });
 
   it("asks whether a proposal should be next", () => {
@@ -411,7 +430,6 @@ describe("A quest's page", () => {
   it("tells an address that leads nowhere from a quest that couldn't be read", () => {
     read.mockReturnValue({
       atom: null,
-      ipfs: null,
       isLoading: false,
       error: new Error("Invalid quest id"),
     });

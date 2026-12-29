@@ -20,6 +20,7 @@ import { Streamed } from "@/components/streamed";
 import { mostBacked, newest } from "@/components/view-items";
 import { claimItems } from "@/dao/claim-view";
 import { useDaoClaims } from "@/dao/dao-claims";
+import { LOCALE } from "@/lib/locale";
 import { OnboardingBanner } from "@/onboarding/onboarding-banner";
 import { useQuestMembers } from "@/quests/standings";
 import { useQuests } from "@/quests/use-quests";
@@ -27,7 +28,7 @@ import { useQuests } from "@/quests/use-quests";
 import type { HomeTreasury } from "./types";
 
 const usd = (amount: number) =>
-  `$${amount.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  `$${amount.toLocaleString(LOCALE, { maximumFractionDigits: 0 })}`;
 
 export interface HomeProps {
   /** What the DAO's Safes hold; null when it could not be read. */

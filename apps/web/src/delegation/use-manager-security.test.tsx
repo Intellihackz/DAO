@@ -143,7 +143,8 @@ function simulateChain(tx: Sent, _by: "wallet" | "key", from: Address) {
 /** A key's plain transfer fails (the RPC refuses it); the chain moves as before otherwise. */
 function failKeyTransfers() {
   net.onSend = (tx, by, from) => {
-    if (by === "key" && tx.data === "0x") throw new Error("nonce too low");
+    if (by === "key" && tx.data === "0x")
+      throw new Error("Nonce too low.\n\nRequest Arguments:\n  data: 0x"); // as viem says it
     simulateChain(tx, by, from);
   };
 }
@@ -371,7 +372,7 @@ describe("useManagerSecurity: keys, revoke everything, recovery (ADRs 0051, 0055
         [],
       ),
     ).rejects.toThrow(
-      /gas did not go back to your wallet .* nothing was changed/,
+      "gas did not go back to your wallet (Nonce too low); nothing was changed",
     );
     expect(net.senders).toEqual([]); // the failed transfer only: no float, no operation
     expect(net.sent).toHaveLength(1);
@@ -530,8 +531,8 @@ describe("useManagerSecurity: declare another device’s key lost (ADR 0081)", (
     });
     expect(outcome).toMatchObject({
       kind: "gas-kept",
-      message: expect.stringMatching(
-        /gas did not go back to your wallet .* kept in this browser/,
+      message: expect.stringContaining(
+        "gas did not go back to your wallet (Nonce too low); it is kept in this browser",
       ),
     });
     expect(
