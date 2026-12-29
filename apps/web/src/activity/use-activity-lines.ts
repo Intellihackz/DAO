@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 
-import { delegatedTxHashes } from "@intuition-box/core/delegation/delegated-votes";
 import {
   groupHistory,
   type HistoryFilter,
@@ -12,7 +11,6 @@ import type { EndedQuest } from "@/quests/use-quests";
 
 import { activityLines, type ActivityLine } from "./activity-line";
 import { useActivityFeed, type ActivityFeedOptions } from "./use-activity-feed";
-import { useRedeemers } from "./use-redeemers";
 
 export interface ActivityLinesOptions extends Omit<
   ActivityFeedOptions,
@@ -39,14 +37,15 @@ export function useActivityLines({
   ...of
 }: ActivityLinesOptions) {
   const { account } = of;
-  const { events, loading, status, freshIds, redeemedTxs } = useActivityFeed({
-    ...of,
-    isWholeQuest: true,
-    limit,
-  });
-  const castBy = useRedeemers(delegatedTxHashes(events));
-  const { nameOf } = useAccountNames(Object.values(castBy));
   const { members } = useQuestMembers();
+  const { events, loading, status, freshIds, redeemedTxs, castBy } =
+    useActivityFeed({
+      ...of,
+      isWholeQuest: true,
+      limit,
+      candidates: members,
+    });
+  const { nameOf } = useAccountNames(Object.values(castBy));
   // the redeemed transactions are a wallet's (ADR 0024)
   const items = useMemo(
     () =>
