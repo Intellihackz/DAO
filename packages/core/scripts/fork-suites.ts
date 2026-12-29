@@ -56,7 +56,6 @@ const SETUP: Record<string, SuiteSetup> = {
   "agent-account.fork.test.ts": { flags: ["--hardfork", "prague"] },
   "browser-key.fork.test.ts": { flags: GAS_LIMIT },
   "delegation-account.fork.test.ts": { block: IN_WINDOW },
-  "delegation.fork.test.ts": { flags: GAS_LIMIT },
   "scenarios-keys.fork.test.ts": { block: SCHEDULED },
   "scenarios-loop.fork.test.ts": { block: SCHEDULED },
   "scenarios-rules.fork.test.ts": { block: SCHEDULED },
