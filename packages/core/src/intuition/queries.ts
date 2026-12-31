@@ -428,17 +428,7 @@ const ACCOUNT_LITE = /* GraphQL */ `
   id
   label
   image
-  cached_image {
-    safe
-  }
 `;
-
-export type AccountLite = {
-  id: string;
-  label: string;
-  image: string | null;
-  cached_image?: { safe: boolean | null } | null;
-};
 
 /**
  * Votes and withdrawals: one `signals` row per deposit / redemption.
@@ -508,12 +498,12 @@ export type ActivitySignal = {
   delta: string;
   deposit_id: string | null;
   redemption_id: string | null;
-  account: AccountLite | null;
+  account: { id: string; label: string; image: string | null } | null;
   /** a delegated deposit has sender (the voting account) != receiver (the owner's wallet), ADR 0020 */
   deposit: {
     sender_id: string;
     receiver_id: string;
-    receiver: AccountLite | null;
+    receiver: { id: string; label: string; image: string | null } | null;
   } | null;
   term: { type: string; triple: ActivityClaim | null } | null;
 };
@@ -548,7 +538,7 @@ export const SUB_ACTIVITY_TRIPLES = /* GraphQL */ `
 export type ActivityTriple = ActivityClaim & {
   created_at: string;
   transaction_hash: string;
-  creator: AccountLite | null;
+  creator: { id: string; label: string; image: string | null } | null;
 };
 export type ActivityTriplesData = { triples: ActivityTriple[] };
 export type ActivityVars = { where: Record<string, unknown>; limit: number };

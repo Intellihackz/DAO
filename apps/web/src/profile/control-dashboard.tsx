@@ -22,7 +22,6 @@ import type { useAccountSetup } from "@/delegation/use-account-setup";
 import type { DelegationBudget } from "@/delegation/use-delegation-budget";
 import { needsRecovery } from "@/delegation/use-manager-security";
 import type { useManagerSecurity } from "@/delegation/use-manager-security";
-import { useAccountNames } from "@/members/use-account-names";
 
 import {
   AccountCard,
@@ -262,13 +261,6 @@ export function ControlDashboard({
     pointed !== null && (pointed === id || view.related.includes(id));
 
   const agentAccountShown = agentSetup && Boolean(agentRead);
-  const { imageOf } = useAccountNames([
-    state?.key,
-    agentSetup?.agent,
-    state?.votingAccount,
-    manager,
-    agentRead?.account.address,
-  ]);
 
   return (
     // the cards go side by side when this column is wide enough, not the
@@ -314,7 +306,6 @@ export function ControlDashboard({
           emphasis={emphasis("browser")}
           onPoint={point("browser")}
           account={state?.key ?? undefined}
-          image={state?.key ? imageOf(state.key) : undefined}
           subtitle={
             browserState === "attention" ? "No key in this browser" : undefined
           }
@@ -387,7 +378,6 @@ export function ControlDashboard({
           emphasis={emphasis("agent")}
           onPoint={point("agent")}
           account={agentSetup?.agent}
-          image={agentSetup?.agent ? imageOf(agentSetup.agent) : undefined}
           state={agentState}
           loading={agent.isLoading}
           note={
@@ -486,9 +476,6 @@ export function ControlDashboard({
             emphasis={emphasis("voting")}
             onPoint={point("voting")}
             account={state?.votingAccount}
-            image={
-              state?.votingAccount ? imageOf(state.votingAccount) : undefined
-            }
             state={
               approvalRemoved || (hasVotingAccount && budget?.low)
                 ? "attention"
@@ -621,7 +608,6 @@ export function ControlDashboard({
             onPoint={point("manager")}
             badge={manager ? `Multisig ${policyOf(facts)}` : undefined}
             account={manager ?? undefined}
-            image={manager ? imageOf(manager) : undefined}
             state={managerState}
             loading={loading}
             note={
@@ -747,7 +733,6 @@ export function ControlDashboard({
               onPoint={point("agentAccount")}
               badge="Smart account"
               account={agentRead.account.address}
-              image={imageOf(agentRead.account.address)}
               state={agentAccountState}
               loading={agent.isLoading}
               note={

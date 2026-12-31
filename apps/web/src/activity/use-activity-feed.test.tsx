@@ -12,7 +12,6 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { Hex } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ipfsToGatewayUrl } from "@/quests/use-quests";
 import { wrapper } from "@/test/delegation-harness";
 
 import { isStake, useActivityFeed } from "./use-activity-feed";
@@ -294,62 +293,6 @@ const created = (name: string) => ({
   created_at: "2026-12-06T09:00:00Z",
   transaction_hash: `0xcreate-${name}`,
   creator: { id: OWNER, label: "alice", image: null },
-});
-
-describe("useActivityFeed: account pictures", () => {
-  const CID = "bafkreickjo5zyuwo2dpw577m3zxltrathhhovuiiglzunceul2uhzwc6yy";
-  const ENS = "https://metadata.ens.domains/mainnet/avatar/alice.box";
-  const TNS = `https://chocolate-sympathetic-beaver-889.mypinata.cloud/ipfs/${CID}`;
-  const GATEWAY = ipfsToGatewayUrl(`ipfs://${CID}`);
-
-  it("reads each picture once, from a known place and not flagged unsafe", async () => {
-    indexer.signals = [
-      stakeOn("aa", {
-        account: { id: OWNER, label: "alice", image: TNS, cached_image: null },
-      }),
-      stakeOn("bb", {
-        account: {
-          id: OWNER,
-          label: "alice",
-          image: ENS,
-          cached_image: { safe: true },
-        },
-      }),
-      stakeOn("cc", {
-        account: {
-          id: OWNER,
-          label: "alice",
-          image: ENS,
-          cached_image: { safe: false },
-        },
-      }),
-      stakeOn("dd", {
-        account: {
-          id: OWNER,
-          label: "alice",
-          image: "https://cdn.example/alice.png",
-          cached_image: null,
-        },
-      }),
-    ];
-    const { result } = renderHook(() => useActivityFeed({ claimId: "c" }), {
-      wrapper: wrapper(),
-    });
-    await waitFor(() => expect(result.current.events).toHaveLength(4));
-    expect(
-      Object.fromEntries(
-        result.current.events.map((event) => [event.id, event.account.image]),
-      ),
-    ).toEqual({
-      "stake-aa": GATEWAY,
-      "stake-bb": ENS,
-      "stake-cc": null,
-      "stake-dd": null,
-    });
-    expect(opened.every(({ query }) => query.includes("cached_image"))).toBe(
-      true,
-    );
-  });
 });
 /** The claims whose stakes a subscription asks for. */
 const claimsOf = ({ where }: Variables) =>
